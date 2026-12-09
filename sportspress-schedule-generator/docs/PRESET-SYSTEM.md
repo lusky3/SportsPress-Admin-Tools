@@ -4,7 +4,7 @@ The preset system provides quick-start templates for common league configuration
 
 ## Overview
 
-A preset supplies starting values for:
+A preset definition holds starting values for:
 
 - Games per team
 - Match length
@@ -13,19 +13,23 @@ A preset supplies starting values for:
 - Team restrictions (empty lists)
 - Division grouping
 
+The admin **Load Preset** button applies only games per team, match length, playing days and time slots, and resets matchup style to double round-robin. The distribution rules, team restrictions and division grouping are part of the definition (and are used when a preset is applied from code) but are not applied by the form, so set those yourself.
+
 A preset does not set the configuration name, season dates, divisions, teams, venues or matchup style.
 
 ## Using Presets in the Admin
 
-On the **Basic Configuration** tab, pick a template from the preset dropdown and click **Load Preset**. The preset's description is shown, and the form is filled with its values. You can customize any value afterwards, then save.
+On the **Basic Configuration** tab, pick a template from the preset dropdown and click **Load Preset**. The preset's description is shown, and the form is filled with the games per team, match length, playing days and time slots (matchup style is reset to double round-robin). Distribution rules, team restrictions and division grouping are not changed, so set them manually. You can customize any value afterwards, then save.
 
 ## Available Presets
 
-| Key | Name | Description | Games/Team | Match Length | Playing Days | Time Slots | Day Balance | Time-Slot / Home-Away Balance | Division Grouping |
+| Key | Name | Description | Games/Team | Match Length | Playing Days | Time Slots | Day Balance* | Time-Slot / Home-Away Balance* | Division Grouping* |
 |-----|------|-------------|-----------|--------------|--------------|------------|-------------|-------------------------------|-------------------|
 | `summer_league` | Summer League | Summer season with Friday night games | 18 | 60 min | Friday | 18:00-23:00 hourly (6) | Friday 1.0 | Yes / Yes | Enabled, priority 5 |
 | `winter_league` | Winter League | Winter season with Friday and Sunday night games | 24 | 60 min | Friday, Sunday | Fri 18:00-23:00 hourly (6); Sun 17:00-21:00 hourly (5) | Friday 0.75, Sunday 0.25 | Yes / Yes | Enabled, priority 7 |
 | `tournament` | Tournament | Weekend tournament format | 4 | 60 min | Saturday, Sunday | Sat 09:00, 11:00, 13:00, 15:00, 17:00; Sun 09:00, 11:00, 13:00, 15:00 | Saturday 0.55, Sunday 0.45 | No / No | Disabled, priority 3 |
+
+\* Defined in the preset but not applied by the admin Load Preset button.
 
 ### Summer League
 

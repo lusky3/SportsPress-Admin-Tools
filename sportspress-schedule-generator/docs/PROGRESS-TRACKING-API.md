@@ -67,7 +67,7 @@ SPSG_Schedule_Engine::request_cancel(get_current_user_id());
 
 - Sets a cancellation transient (`spsg_cancel_generation_{user_id}`, 5 minutes) and marks the progress record as cancelled
 - The generation will stop at the next cancellation check point
-- A cancelled run returns a `generation_cancelled` `WP_Error` with no schedule data; nothing is saved
+- A cancelled run returns a `WP_Error` (`allocation_cancelled` if the cancel is seen during slot allocation, `generation_cancelled` otherwise); nothing is saved
 
 #### `generate_schedule($config)`
 
@@ -85,7 +85,7 @@ Generates a complete schedule with progress tracking.
 **Error Codes:**
 
 - `configuration_error`: Feasibility check failed (data has `issues` and `suggestions`)
-- `generation_cancelled`: User cancelled generation (no data)
+- `generation_cancelled`: User cancelled generation. Cancelled before allocation, it has no data; cancelled after allocation finishes, data has `games_scheduled`, `total_games` and `partial_schedule`
 - `generation_timeout`: Generation exceeded `spsg_max_generation_time` (data has `elapsed_time`, `max_time`, `games_scheduled`, `failed_games`, `partial_schedule`)
 - `postseason_matchup_error`: A postseason bracket's matchups could not be built
 - `allocation_cancelled`: Slot allocator aborted because the user cancelled (HTTP 409)
@@ -199,10 +199,10 @@ if (is_wp_error($result) && $result->get_error_code() === 'configuration_error')
 
 ### Cancellation
 
-When generation is cancelled the engine returns a `generation_cancelled` error with no data and discards the run:
+When generation is cancelled the engine returns a `WP_Error` and discards the run (nothing is saved). The code depends on when the cancel is seen: `allocation_cancelled` during slot allocation (HTTP 409; data has `total_matchups` and `available_slots`), `generation_cancelled` with no data before allocation starts, and `generation_cancelled` with `games_scheduled`, `total_games` and `partial_schedule` if it arrives after allocation completes:
 
 ```php
-if (is_wp_error($result) && $result->get_error_code() === 'generation_cancelled') {
+if (is_wp_error($result) && in_array($result->get_error_code(), array('generation_cancelled', 'allocation_cancelled'), true)) {
     echo $result->get_error_message(); // "Schedule generation was cancelled."
 }
 ```

@@ -229,7 +229,8 @@ $raw = apply_filters( 'spt_skill_calculate_raw_score', $raw, $player_id, $stats,
 
 ### 6.1 Access Control
 
-- All skill level operations require `manage_options` capability
+- The admin tools (bulk calculate, CSV export, and the bulk action) require the `manage_options` capability
+- The League Manager dashboard route `POST /skills/calculate` is gated by `manage_sportspress` (`SPLM_Capabilities::can_manage()`) and calls `calculate_skill_levels()` directly, with no `manage_options` check
 - Meta box save verifies a dedicated nonce (`spt_skill_level_save`)
 - Bulk calculation uses `admin_post` hook (requires authenticated admin)
 - No frontend exposure. The League Manager REST API exposes a bulk-calculate route (`POST /skills/calculate`) for its dashboard
