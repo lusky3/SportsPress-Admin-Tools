@@ -134,7 +134,7 @@ npm run build     # tsc -b && vite build → ../build/ (commit the result)
 
 Three tiers, all driven from `tests/`:
 
-- **Unit** — `run-all-tests.sh` discovers `tests/test-*.php` files per plugin. They mock WP globals and run under any PHP 8.1+. No DB.
+- **Unit** — `run-all-tests.sh` runs the hardcoded list of `tests/test-*.php` suites per plugin. They mock WP globals and run under any PHP 8.1+. No DB.
 - **Integration** — `tests/integration/*.php` files run via `wp eval-file` inside the sandbox container. They assert plugin activation, table creation, hook registration, cross-plugin wiring.
 - **Smoke** — `tests/api-smoke-test.sh` curls the REST API and SP endpoints to confirm the stack is up.
 
@@ -185,7 +185,7 @@ Always verify before committing/pushing, moving on, or reporting a fix. "Linter 
 
 ## Browser QA (Playwright MCP)
 
-For hands-on QA of admin pages; full methodology in `skills/web-quality-audit/SKILL.md`. After each page load: no PHP fatal/parse error or white screen; no unexpected `.notice-error`; no console JS errors (ignore `wp-emoji` noise); plugin scripts present; correct page title. After each AJAX/submit: `response.success === true`, success notice shown, data persisted on reload, no unrelated data changed. Watch `browser_network_requests` for 500s, 404s, `admin-ajax.php` errors, >5s requests.
+For hands-on QA of admin pages; full methodology in the centrally managed `web-quality-audit` skill (gitignored `.agents/skills/`, not in `skills/`). After each page load: no PHP fatal/parse error or white screen; no unexpected `.notice-error`; no console JS errors (ignore `wp-emoji` noise); plugin scripts present; correct page title. After each AJAX/submit: `response.success === true`, success notice shown, data persisted on reload, no unrelated data changed. Watch `browser_network_requests` for 500s, 404s, `admin-ajax.php` errors, >5s requests.
 
 | Symptom | Root cause |
 |---------|-----------|
@@ -213,7 +213,7 @@ Player→team link: `sp_current_team` post meta on `sp_player`.
 
 Active feature specs live in `specs/` (one directory per feature). Currently active:
 
-- **`specs/spsg-qa-audit/`** — schedule-generator security/QA tracker with real unshipped work, notably the **H-1 nonce field-name mismatch** (live functional bug) and several unaddressed MEDIUM findings. See its Remediation Status table for what's fixed vs open.
+- **`specs/spsg-qa-audit/`** — schedule-generator security/QA audit record. All actionable findings (including the H-1 nonce field-name mismatch, now standardized on `spsg_nonce`) were fixed in PR #23; only the won't-fix/optional items remain. See its Remediation Status table.
 
 When a spec is fully shipped, delete it and add a line to **Shipped Features** below rather than leaving a stale checklist.
 

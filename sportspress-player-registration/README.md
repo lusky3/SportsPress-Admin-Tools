@@ -20,11 +20,16 @@ SportsPress player record for the customer.
 
 Before creating a new player, the plugin searches for existing matches:
 
-1. **Exact name match** — Finds players with the same title
-2. **Email disambiguation** — When multiple players share a name, matches by `spt_email` meta
-3. **Single match** — Updates the existing player's email if only one name match exists
+1. **Email** — The customer's email against `spt_email` meta (`player_found_by_email`); several hits is a conflict
+2. **Exact name match** — Finds players with the same title; when several share a name, `spt_email` disambiguates
+3. **Suffix-tolerant name match** — A title with a trailing suffix (e.g. a division in parentheses) still matches (`player_found_by_normalized_name`)
 
-If duplicates cannot be resolved, the activity is logged for manual review.
+A name match is a candidate, not an identity: before it is accepted it is checked against the record's linked user,
+stored email and linked orders, and a contradiction stops registration (`player_found_by_name_identity_conflict`).
+A stored email is only filled in when empty, and a player already linked to another account is never re-linked.
+`wp spr audit-name-matches` re-checks past name-only matches.
+
+If duplicates cannot be resolved, the activity is logged for manual review and the order stays open for a re-run.
 
 ### User-Player Linking
 
@@ -37,7 +42,7 @@ If duplicates cannot be resolved, the activity is logged for manual review.
 Seasons are extracted from registration products using two strategies:
 
 1. **Product title** — Matches patterns like `W2024-25`, `S2025`
-2. **Product categories** — Matches category names in the same format
+2. **Product categories** — Matches category names that are exactly a season code (e.g. `W2024-25`)
 
 The matched season term is appended to the player record. If the season term
 doesn't exist, it is created automatically.
@@ -54,7 +59,7 @@ Product tags determine player position:
 All registration activity is logged with:
 
 - Timestamp, order ID, customer name, player ID, season, and action taken
-- Actions include: player_created, player_found_by_name, player_found_by_name_and_email, multiple_players_found, no_match (auto-create off and nobody matched), season_not_detected, player_creation_failed
+- Actions include: player_created, player_found_by_email, player_found_by_name, player_found_by_name_and_email, multiple_players_found_email_conflict, multiple_players_found_name_match_requires_email, player_found_by_name_identity_conflict, no_match (auto-create off and nobody matched), season_not_detected, player_creation_failed
 - An order is marked registered only when every registration item linked a player; failed items are retried when the order is completed again or re-run, and items that already linked are skipped
 - Role assignments are logged separately
 
@@ -69,6 +74,8 @@ Logs are viewable in Settings → SportsPress Admin Tools → Player Registratio
 | Automatic Role Assignment | Assign player role to users | Enabled |
 | Player Role | WordPress role to assign | sp_player |
 | Automatic Season Assignment | Assign season taxonomy to players | Enabled |
+| Players Can Edit Their Own Record | Players with the player role get a wp-admin edit screen for their own record | Disabled |
+| Registration Category Keyword | Product categories whose name contains this (case-insensitive) are registration products | registration |
 
 ## Installation
 
@@ -101,7 +108,7 @@ Logs are viewable in Settings → SportsPress Admin Tools → Player Registratio
 ## Requirements
 
 - WordPress 5.0+
-- PHP 7.4+
+- PHP 8.1+
 - WooCommerce
 - SportsPress
 - SportsPress Admin Tools (parent plugin)

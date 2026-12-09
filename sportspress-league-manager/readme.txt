@@ -15,12 +15,15 @@ A clean, task-oriented admin interface for league managers who find the WordPres
 
 SportsPress League Manager surfaces common league management tasks in a single, guided interface that doesn't require full admin access:
 
-* **Dashboard** - At-a-glance overview: team count, player count, upcoming games, fee summary, and health check.
-* **Roster Manager** - View team rosters and upload new ones via CSV with preview step and drag-and-drop upload.
-* **Fee Tracker** - See which players have paid league fees. Integrates with WooCommerce orders for automatic tracking. Search and CSV export.
-* **Health Check** - Diagnoses common SportsPress issues: missing league/season assignments, inactive plugins, missing default season.
-* **First-Run Wizard** - 3-step onboarding: select league, verify teams, run health check. Dismissible and re-accessible.
-* **Contextual Help** - Inline tooltips on every page element and WordPress help tabs for page-level guidance.
+* **Dashboard** - At-a-glance overview: team and player counts, upcoming games, recent scores and activity.
+* **Schedule, Scores and Standings** - Browse, reschedule, cancel and import games; enter scores one at a time or a whole game night; per-division standings. Includes a schedule generator and, with the Score Sheets plugin, reading photos of hand-filled score sheets.
+* **Roster Manager** - View team rosters, move players, set captains, edit skill levels, and upload a team's roster via CSV with preview step and drag-and-drop upload.
+* **Payments** - See which players have paid league fees. Integrates with WooCommerce orders for automatic tracking. Search and CSV export.
+* **Waitlist** - Registration waitlist queue with timed spot offers.
+* **Leaders and Notices** - Points, goals, assists, PIM and Points Per Game boards, Average Team Age, Penalty Watch, and a queue for discipline notices and manual suspensions.
+* **Seasons** - Create a season with its divisions and roll players over; division balance, team comparison and a season report.
+* **Health Check** - Diagnoses common SportsPress issues: missing league/season assignments, inactive plugins, missing default season, plus data problems such as past games without scores.
+* **Help** - An in-app Help page with a section for each dashboard page; the `?` icons jump straight to the matching section.
 * **Player Notes** - Add private, timestamped notes to player records. Meta box on player edit screen, AJAX-powered, and frontend display for admins.
 
 Gated by the `manage_sportspress` capability — does NOT require `manage_options`. Any SportsPress manager (and administrators, who have `manage_sportspress`) can use it.
@@ -45,7 +48,7 @@ WooCommerce is optional. Without it, fee tracking can be configured for manual e
 
 = What CSV format is required for roster uploads? =
 
-CSV files with `Team` and `Name` columns (both required). Each row maps a player Name to a Team; rows missing either value are skipped.
+Roster upload is per team: pick a team, then upload a CSV with a header row. `name` is required; `number`, `position` and `email` are optional (header aliases such as `no`, `#`, `jersey`, `pos` and `e-mail` work, and the order doesn't matter). Rows without a name are skipped.
 
 = How do manual suspensions work? =
 

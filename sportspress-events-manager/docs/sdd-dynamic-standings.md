@@ -3,7 +3,9 @@
 **Project:** SportsPress Admin Tools — Events Manager Module
 **Author:** Cody Lusk
 **Date:** 2026-04-18
-**Status:** Draft
+**Status:** Draft (design record, partly superseded)
+
+> **Implementation note.** The shipped `[arl_standings]` (`includes/class-dynamic-standings.php`) does not use the `_spem_standings_type` meta, the `sp_table` meta box or the backfill tool described below (none of them exist in the code). It lists `sp_table` posts directly by `sp_season` term: the regular view reads the season term, the playoff view reads the matching "... Playoffs" term found by slug. Only seasons with at least one `sp_table` appear in the dropdown. The default season comes from `spem_current_season_id`, which Season Rollover sets. Results are cached for five minutes (see the plugin README for the `spem_standings_shared_render` and `spem_standings_html` filters). Treat sections 3.1, 4.2, 4.3, the `spem_backfill_standings_type` endpoint and phase 2 as not implemented. The AJAX action `spem_get_standings` and its `spem_standings_nonce` nonce match the code.
 **Version:** 1.0
 
 ## 1. Introduction

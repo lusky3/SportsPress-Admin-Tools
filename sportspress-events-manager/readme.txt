@@ -5,7 +5,7 @@ Requires at least: 5.0
 Tested up to: 6.8
 Requires PHP: 8.1
 Requires Plugins: sportspress-admin-tools
-Stable tag: 1.1.5
+Stable tag: 1.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,7 @@ SportsPress Events Manager adds event and season management tools to SportsPress
 
 * **Auto-Create Calendars** - Automatically creates a calendar when a new team is saved, with configurable naming (prefix, suffix, separator, division).
 * **Bulk Event Import** - Upload XLSX or CSV files to create SportsPress events. Flexible column matching, auto-creates missing teams/venues/leagues.
-* **League Table Generator** *(coming soon)* - Create league tables with teams pre-populated from league and season filters. Not yet available; the module is a placeholder pending a future release.
+* **League Table Generator** - Create a league table for a league and season, pre-populated with that group's teams and the standard columns, from the Events Manager settings tab.
 * **Season Rollover Wizard** - Guided workflow to transition teams between seasons. Creates new season, assigns teams, optionally creates calendars and rosters, archives old events.
 * **Dynamic Standings** - Frontend shortcode (`[arl_standings]`) with AJAX-powered season and type filtering for league tables.
 * **Dynamic Schedule** - Frontend shortcode (`[arl_schedule id="123"]`, or `calendar="123"`) that lists a Calendar's games with AJAX Season, Division, Team and Show filters. Attributes: `status` (all, upcoming, results), `season` and `division` slugs, `team` id, plus the `[event_list]` display options. The Calendar's date range and number limit apply to the initial view only; visitor-driven lists are capped at 500 games. Shareable links use the `season`, `division`, `team` and `show` URL parameters. Requires the Events Management module.
@@ -29,7 +29,7 @@ SportsPress Events Manager adds event and season management tools to SportsPress
 2. Upload the plugin folder to `/wp-content/plugins/`.
 3. Activate the plugin through the WordPress admin.
 4. Go to Settings → SportsPress Admin Tools.
-5. Enable desired modules: Events Management, Season Rollover, Dynamic Standings.
+5. Enable desired modules: Events Management, League Table Generator, Season Rollover, Dynamic Standings.
 
 == Frequently Asked Questions ==
 
@@ -46,6 +46,9 @@ They are automatically created as SportsPress posts/terms during import.
 No. The rollover creates new season terms and updates team assignments. Preview your teams before executing and use the archive option carefully.
 
 == Changelog ==
+
+= 1.1.6 =
+* Documentation: README and readme corrected against the current code (the standings-table generator and season rollover descriptions match the current screens).
 
 = 1.1.5 =
 * Fix: `[arl_standings]` no longer shows one signed-in player's "your team" highlight to every visitor. The cached standings are now the same for everyone; themes can add per-visitor touches through the new `spem_standings_html` filter, and check `spem_standings_shared_render` to leave them out of the shared copy.

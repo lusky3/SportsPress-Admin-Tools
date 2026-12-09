@@ -5,7 +5,7 @@ Requires at least: 5.0
 Tested up to: 6.9
 Requires PHP: 8.1
 Requires Plugins: sportspress-admin-tools
-Stable tag: 1.3.11
+Stable tag: 1.3.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,7 +27,7 @@ SportsPress Schedule Generator automates the creation of complex sports league s
 * **Export** - CSV for data processing and styled XLSX for human reading.
 * **SportsPress Import** - Direct import of generated schedules into SportsPress events with conflict detection.
 * **Configuration Management** - Save, load, clone, import/export configurations with change tracking.
-* **Preset Templates** - Quick start templates for youth, adult, and tournament leagues.
+* **Preset Templates** - Quick start templates: Summer League, Winter League and Tournament.
 * **Progress Tracking** - Real-time progress indicators during generation with cancellation support.
 
 == Installation ==
@@ -58,6 +58,9 @@ The plugin validates configuration feasibility before generation and provides sp
 Yes. The import dialog lets you choose conflict resolution (skip or overwrite), event status, league, and season. Import runs in chunks with progress tracking.
 
 == Changelog ==
+
+= 1.3.12 =
+* Documentation: README and readme corrected against the current code (PHP requirement, module name and setup steps match the plugin).
 
 = 1.3.11 =
 * Add: placeholder plugin icon, shown in the Plugins and Updates screens in place of the generic one.

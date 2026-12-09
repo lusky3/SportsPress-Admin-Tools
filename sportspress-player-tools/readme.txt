@@ -5,7 +5,7 @@ Requires at least: 5.0
 Tested up to: 6.9
 Requires PHP: 8.1
 Requires Plugins: sportspress-admin-tools
-Stable tag: 1.6.1
+Stable tag: 1.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,7 +28,7 @@ SportsPress Player Tools adds enhanced player management features to SportsPress
 1. Install and activate SportsPress Admin Tools (parent plugin).
 2. Install and activate this plugin.
 3. Go to Settings → SportsPress Admin Tools.
-4. Enable desired modules (Player Modifications, Stats Enabler, Batch List Creator).
+4. Enable desired modules (Player Modifications, Stats Enabler, Batch List Creator, Player Skill Level).
 5. Save settings.
 
 == Frequently Asked Questions ==
@@ -42,6 +42,9 @@ CSV files must have "Team" and "Name" columns. Player names are automatically cl
 Yes. The batch list creator supports both "Create new" and "Update existing" modes. Update mode finds lists matching team and season, then replaces players.
 
 == Changelog ==
+
+= 1.6.2 =
+* Documentation: README and readme corrected against the current code (the captain badge, captain carry-over and player-matching notes match the current behaviour).
 
 = 1.6.1 =
 * Fix: the captain "C" badge was added through a hook that current SportsPress does not fire, so no list showed it. It is now also added through the player list's table data, and a theme that prints its own roster can ask for the badge with the new `spt_roster_captain_indicator` filter: `apply_filters( 'spt_roster_captain_indicator', '', $player_id, $list_id )`. The original hook still works on older SportsPress.

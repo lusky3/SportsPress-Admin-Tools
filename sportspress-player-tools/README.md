@@ -33,8 +33,9 @@ Bulk enable statistics for multiple players at once.
 Designate team captains on player lists with visual indicators.
 
 - Select captain from dropdown on list edit page
-- Displays "C" badge next to captain's name on frontend
-- Customizable via filters
+- Displays "C" badge next to captain's name on frontend player lists
+- Customizable via the `spt_captain_indicator_text` filter; themes that print their own roster can use the `spt_roster_captain_indicator` filter
+- A captain is carried onto the team's next-season list (once per list; a captain set or cleared by hand is never put back)
 
 **Access:** Edit any Player List → Captain Selection meta box
 
@@ -43,7 +44,7 @@ Designate team captains on player lists with visual indicators.
 Bulk-populate missing player email addresses from WooCommerce registration orders and linked user accounts.
 
 - Scan to find players missing emails
-- Automatic matching via registration log (order billing email) and post author (WP user email)
+- Automatic matching via registration log (order billing email), order billing name (offered, never pre-selected), and the player's linked WP user (only when `sp_user` confirms the account is that player's; post author alone is not trusted)
 - Preview matches before applying
 - Export unmatched players as CSV for manual entry
 

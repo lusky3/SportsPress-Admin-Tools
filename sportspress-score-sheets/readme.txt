@@ -4,7 +4,7 @@ Requires at least: 5.0
 Tested up to: 6.9
 Requires PHP: 8.1
 Requires Plugins: sportspress-admin-tools
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Ingest photos of hand-filled score sheets, read them with a pluggable recognitio
 
 == Description ==
 
-A child module of SportsPress Admin Tools. Submit a phone photo of a paper hockey score sheet — by **admin upload**, **HMAC webhook**, **emailed photo** (via a Cloudflare Worker), or **Twilio SMS/MMS** (see assets/remote-intake.md); all channels land in the same review queue. the plugin sends it to a recognition provider (Claude vision by default), reads the final score and per-player stats, runs consistency checks (player goals must sum to the team score, jersey numbers must match the roster), and presents the extracted values next to the image for an administrator to review and correct. Nothing is written to SportsPress until a human confirms.
+A child module of SportsPress Admin Tools. Submit a phone photo of a paper hockey score sheet — by **admin upload**, **HMAC webhook**, **emailed photo** (via a Cloudflare Worker), or **Twilio SMS/MMS or WhatsApp** (see assets/remote-intake.md); all channels land in the same review queue. The plugin sends it to a recognition provider (Claude vision by default), reads the final score and per-player stats, runs consistency checks (player goals must sum to the team score, jersey numbers must match the roster), and presents the extracted values next to the image for an administrator to review and correct. Nothing is written to SportsPress until a human confirms.
 
 On confirmation, the event's score and outcome (win/loss/tie, plus OT/SO loss) and each player's box-score stats (goals, assists, PIM, …) are written to the SportsPress event. Standings and player totals update automatically.
 
@@ -29,6 +29,9 @@ When using a hosted recognition provider (e.g. Claude), the uploaded image is tr
 3. Under **Score Sheets → Settings**, choose a recognition provider and add its API key.
 
 == Changelog ==
+
+= 1.0.2 =
+* Documentation: README and readme corrected against the current code (intake channels now mention Twilio WhatsApp).
 
 = 1.0.1 =
 * Add: placeholder plugin icon, shown in the Plugins and Updates screens in place of the generic one.
