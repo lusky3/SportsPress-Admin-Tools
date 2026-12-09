@@ -171,6 +171,7 @@ run_test "$SCRIPT_DIR/sportspress-league-manager/tests/test-sportspress-data-def
 run_test "$SCRIPT_DIR/sportspress-league-manager/tests/test-rest-api.php"
 run_test "$SCRIPT_DIR/sportspress-league-manager/tests/test-leaders.php"
 run_test "$SCRIPT_DIR/sportspress-league-manager/tests/test-team-ages.php"
+run_test "$SCRIPT_DIR/sportspress-league-manager/tests/test-player-birthdates.php"
 run_test "$SCRIPT_DIR/sportspress-league-manager/tests/test-player-stats-aggregator.php"
 run_test "$SCRIPT_DIR/sportspress-league-manager/tests/test-penalty-watch.php"
 run_test "$SCRIPT_DIR/sportspress-league-manager/tests/test-discipline-consequence.php"
