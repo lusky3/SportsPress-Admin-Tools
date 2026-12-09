@@ -212,7 +212,7 @@ class SPLM_Leaders_REST {
 
 		$cache_key = self::cache_key(
 			'leaders',
-			array( $season_id, $division, $limit, $window_weeks, (int) $include_playoffs )
+			array( 'v2', $season_id, $division, $limit, $window_weeks, (int) $include_playoffs )
 		);
 		$cached = get_transient( $cache_key );
 		if ( false !== $cached ) {
@@ -224,47 +224,132 @@ class SPLM_Leaders_REST {
 			array( 'include_playoffs' => $include_playoffs )
 		);
 
-		// A window request re-bases every player's totals onto the window before
-		// ranking, so the boards answer "who has been hot lately" rather than
-		// "who leads the season".
-		if ( $window_weeks ) {
-			$cutoff = SPLM_Player_Stats_Aggregator::window_cutoff(
-				$window_weeks,
-				current_time( 'Y-m-d' ),
-				SPLM_Player_Stats_Aggregator::season_start( $players )
-			);
-			foreach ( $players as $player_id => $player ) {
-				$players[ $player_id ]['totals'] = SPLM_Player_Stats_Aggregator::window_totals( $player['weeks'], $cutoff );
-			}
-		}
-
-		if ( $division ) {
-			$players = array_filter(
-				$players,
-				function ( $player ) use ( $division ) {
-					return (int) $player['div_id'] === $division;
-				}
-			);
-		}
-
-		$payload = array(
-			'season'    => array(
-				'id'   => (int) $season->term_id,
-				'name' => $season->name,
-			),
-			'scope'     => array(
-				'window_weeks'     => $window_weeks ? $window_weeks : null,
-				'include_playoffs' => $include_playoffs,
-				'division'         => $division ? $division : null,
-			),
-			'overall'   => SPLM_Leaders::rank( $players, SPLM_Leaders::STAT_KEYS, $limit ),
-			'divisions' => SPLM_Leaders::by_division( $players, SPLM_Leaders::STAT_KEYS, $limit ),
+		$payload = self::build_payload(
+			$season,
+			$players,
+			$limit,
+			compact( 'window_weeks', 'include_playoffs', 'division' ),
+			$include_playoffs ? SPLM_Player_Stats_Aggregator::for_season( $season_id, array( 'include_playoffs' => false ) ) : null
 		);
 
 		set_transient( $cache_key, $payload, self::CACHE_TTL );
 		self::remember( $cache_key );
 
 		return new WP_REST_Response( $payload, 200 );
+	}
+
+	/**
+	 * Assemble the leaders payload from the full, unfiltered player set.
+	 *
+	 * Order matters: the window cutoff and the age reference date come from the
+	 * full set, team ages are taken from the division-scoped set before the
+	 * window re-base (a team's age is a season fact), and only then are totals
+	 * re-based and ranked.
+	 *
+	 * @param object $season  Season term.
+	 * @param array  $players Aggregator output for the season.
+	 * @param int    $limit   Rows per board.
+	 * @param array  $scope   window_weeks, include_playoffs, division.
+	 * @param ?array $regular Regular-season-only player set for the team ages;
+	 *                        null reuses $players (no playoff games in it).
+	 * @return array
+	 */
+	public static function build_payload( $season, array $players, int $limit, array $scope, ?array $regular = null ): array {
+		$start     = SPLM_Player_Stats_Aggregator::season_start( $players );
+		$ref_start = null === $regular ? $start : SPLM_Player_Stats_Aggregator::season_start( $regular );
+		$division  = (int) $scope['division'];
+		$players   = self::in_division( $players, $division );
+
+		// Team ages always use the regular-season set, whatever the playoff
+		// toggle says (same reasoning as the Range filter): toggling playoffs
+		// would change the known count by one for a playoff-only spare, letting
+		// a reader difference two averages to estimate one person's age.
+		// Its reference date comes from that same set, so an earlier playoff
+		// week cannot move anyone's birthday across the age boundary.
+		$age_set = null === $regular ? $players : self::in_division( $regular, $division );
+		$ages    = self::team_ages( $age_set, $ref_start );
+		$players = self::rebase_window( $players, (int) $scope['window_weeks'], $start );
+		$overall = SPLM_Leaders::rank( $players, SPLM_Leaders::STAT_KEYS, $limit );
+		$ppg     = SPLM_Leaders::rank_ppg( $players, $limit );
+		$by_div  = SPLM_Leaders::by_division( $players, SPLM_Leaders::STAT_KEYS, $limit );
+
+		return array(
+			'season'    => array(
+				'id'   => (int) $season->term_id,
+				'name' => $season->name,
+			),
+			'scope'     => array(
+				'window_weeks'     => $scope['window_weeks'] ? $scope['window_weeks'] : null,
+				'include_playoffs' => $scope['include_playoffs'],
+				'division'         => $division ? $division : null,
+				'ppg_min_gp'       => array(
+					'overall'   => $ppg['min_gp'],
+					'divisions' => (object) array_column( $by_div, 'ppg_min_gp', 'id' ),
+				),
+			),
+			'overall'   => $overall + array( 'ppg' => $ppg['rows'] ),
+			'divisions' => $by_div,
+			'team_ages' => $ages,
+		);
+	}
+
+	/**
+	 * Keep only one division's players; 0 keeps everyone.
+	 *
+	 * @param array $players  Players keyed by id.
+	 * @param int   $division Division term id, or 0.
+	 * @return array
+	 */
+	private static function in_division( array $players, int $division ): array {
+		if ( ! $division ) {
+			return $players;
+		}
+
+		return array_filter(
+			$players,
+			function ( $player ) use ( $division ) {
+				return (int) $player['div_id'] === $division;
+			}
+		);
+	}
+
+	/**
+	 * Re-base every player's totals onto the last N weeks, so the boards answer
+	 * "who has been hot lately" rather than "who leads the season".
+	 *
+	 * @param array  $players      Players with weekly buckets.
+	 * @param int    $window_weeks Window length; 0 leaves totals untouched.
+	 * @param string $start        Season's first week key (from the full set).
+	 * @return array
+	 */
+	private static function rebase_window( array $players, int $window_weeks, string $start ): array {
+		if ( ! $window_weeks ) {
+			return $players;
+		}
+
+		$cutoff = SPLM_Player_Stats_Aggregator::window_cutoff( $window_weeks, current_time( 'Y-m-d' ), $start );
+		foreach ( $players as $player_id => $player ) {
+			$players[ $player_id ]['totals'] = SPLM_Player_Stats_Aggregator::window_totals( $player['weeks'], $cutoff );
+		}
+
+		return $players;
+	}
+
+	/**
+	 * Team and league average ages, aggregated only (never per player).
+	 *
+	 * @param array  $players Division-scoped players, not yet window re-based.
+	 * @param string $start   Season's first week key; '' falls back to today.
+	 * @return array
+	 */
+	private static function team_ages( array $players, string $start ): array {
+		$ref = '' !== $start ? $start : current_time( 'Y-m-d' );
+
+		return SPLM_Team_Ages::summarise(
+			$players,
+			SPLM_Player_Birthdates::candidates( array_keys( $players ) ),
+			$ref
+		);
 	}
 
 	/**

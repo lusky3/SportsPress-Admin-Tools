@@ -342,15 +342,9 @@ class SPLM_Player_Stats_Aggregator {
 			update_meta_cache( 'post', $player_ids );
 		}
 		foreach ( $player_ids as $player_id ) {
-			$leagues = get_post_meta( $player_id, 'sp_leagues', true );
-			if ( ! is_array( $leagues ) ) {
-				continue;
-			}
-			foreach ( $leagues as $season_map ) {
-				if ( is_array( $season_map ) && ! empty( $season_map[ $season_id ] ) ) {
-					$roster[ (int) $player_id ] = (int) $season_map[ $season_id ];
-					break;
-				}
+			$team_id = self::roster_team( get_post_meta( $player_id, 'sp_leagues', true ), $season_id );
+			if ( $team_id > 0 ) {
+				$roster[ (int) $player_id ] = $team_id;
 			}
 		}
 
@@ -362,9 +356,31 @@ class SPLM_Player_Stats_Aggregator {
 	}
 
 	/**
+	 * The team a player is rostered on for a season, from sp_leagues meta.
+	 *
+	 * Shape: league term id => season term id => team id. SportsPress stores
+	 * -1 for "no team", and a league key 0 pseudo row whose value is the flag
+	 * 1, not a team; neither is a roster entry.
+	 *
+	 * @param mixed $leagues   Decoded sp_leagues meta.
+	 * @param int   $season_id Season term id.
+	 * @return int Team id, or 0 when there is none.
+	 */
+	private static function roster_team( $leagues, $season_id ): int {
+		foreach ( (array) $leagues as $league_id => $season_map ) {
+			$team_id = is_array( $season_map ) ? (int) ( $season_map[ $season_id ] ?? 0 ) : 0;
+			if ( 0 !== (int) $league_id && $team_id > 0 ) {
+				return $team_id;
+			}
+		}
+
+		return 0;
+	}
+
+	/**
 	 * The team a player counts for.
 	 *
-	 * Prefers the season roster mapping; falls back to the team they most often
+	 * Prefers the season roster mapping (a positive team id only); falls back to the team they most often
 	 * appeared for, so a player with no roster row still lands on a board
 	 * instead of vanishing.
 	 *
@@ -374,11 +390,19 @@ class SPLM_Player_Stats_Aggregator {
 	 * @return int
 	 */
 	private static function attributed_team( $player_id, array $maps, array $team_tally ) {
-		if ( ! empty( $maps['roster'][ $player_id ] ) ) {
-			return (int) $maps['roster'][ $player_id ];
+		// SportsPress stores -1 for "no team this season"; only a real id counts.
+		$roster = (int) ( $maps['roster'][ $player_id ] ?? 0 );
+		if ( $roster > 0 ) {
+			return $roster;
 		}
 
-		$tally = $team_tally[ $player_id ] ?? array();
+		$tally = array_filter(
+			$team_tally[ $player_id ] ?? array(),
+			function ( $team_id ) {
+				return (int) $team_id > 0;
+			},
+			ARRAY_FILTER_USE_KEY
+		);
 		if ( ! $tally ) {
 			return 0;
 		}

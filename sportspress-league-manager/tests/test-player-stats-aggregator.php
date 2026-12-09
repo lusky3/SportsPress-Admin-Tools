@@ -106,6 +106,35 @@ assert_test(
 );
 assert_test( '' === $agg::season_start( array() ), 'no players yields an empty season start' );
 
+echo "\n=== attributed_team() ===\n\n";
+
+// Private and WordPress-free, so reach it by reflection.
+$attributed = new ReflectionMethod( $agg, 'attributed_team' );
+$attr       = function ( $player_id, $roster, $tally ) use ( $attributed ) {
+	return $attributed->invoke( null, $player_id, array( 'roster' => $roster ), $tally );
+};
+
+assert_test( 7 === $attr( 1, array( 1 => 7 ), array( 1 => array( 9 => 3 ) ) ), 'a positive roster team wins over the box-score tally' );
+assert_test( 9 === $attr( 1, array( 1 => -1 ), array( 1 => array( 9 => 3, 8 => 1 ) ) ), 'a -1 roster entry (SportsPress "no team") falls back to the tally' );
+assert_test( 9 === $attr( 1, array(), array( 1 => array( 8 => 1, 9 => 3 ) ) ), 'no roster entry falls back to the most frequent tally team' );
+assert_test( 0 === $attr( 1, array( 1 => -1 ), array() ), 'a -1 roster entry with no tally yields 0, never -1' );
+assert_test( 0 === $attr( 1, array(), array( 1 => array( -1 => 4 ) ) ), 'a non-positive tally team is never returned' );
+assert_test( 8 === $attr( 1, array(), array( 1 => array( -1 => 4, 8 => 2 ) ) ), 'a non-positive tally team is skipped in favour of a real one' );
+
+echo "\n=== roster_team() ===\n\n";
+
+$roster_team = new ReflectionMethod( $agg, 'roster_team' );
+$rt          = function ( $leagues, $season ) use ( $roster_team ) {
+	return $roster_team->invoke( null, $leagues, $season );
+};
+
+assert_test( 7 === $rt( array( 2 => array( 654 => 7 ) ), 654 ), 'a real league entry gives the team id' );
+assert_test( 0 === $rt( array( 2 => array( 654 => -1 ), 5 => array( 654 => -1 ) ), 654 ), 'only -1 entries give no team' );
+assert_test( 0 === $rt( array( 2 => array( 654 => -1 ), 5 => array( 654 => -1 ), 0 => array( 654 => 1 ) ), 654 ), 'the league-0 pseudo row (flag 1) is not a team' );
+assert_test( 7 === $rt( array( 0 => array( 654 => 1 ), 2 => array( 654 => -1 ), 5 => array( 654 => 7 ) ), 654 ), 'a real positive entry wins when league 0 comes first' );
+assert_test( 7 === $rt( array( 5 => array( 654 => 7 ), 0 => array( 654 => 1 ) ), 654 ), 'a real positive entry wins when league 0 comes last' );
+assert_test( 0 === $rt( 'junk', 654 ) && 0 === $rt( array( 2 => array( 1 => 7 ) ), 654 ), 'non-array meta or another season gives no team' );
+
 echo "\n=== Results ===\n\n";
 echo "Passed: {$passed}\nFailed: {$failed}\n";
 exit( $failed > 0 ? 1 : 0 );

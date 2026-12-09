@@ -5,7 +5,7 @@ Requires at least: 5.0
 Tested up to: 6.9
 Requires PHP: 8.1
 Requires Plugins: sportspress-admin-tools
-Stable tag: 1.9.0
+Stable tag: 1.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,6 +61,11 @@ Conveners can issue a suspension from the Notices page (Issue suspension) or fro
 * Discipline history starts empty. Suspensions issued before this feature are not backfilled.
 
 == Changelog ==
+
+= 1.10.0 =
+* Fix: players with no season team in SportsPress showed no team on the Leaders boards; they now show the team they played for. SportsPress's league-0 placeholder row (a flag, not a team) is ignored too. Penalty Watch and discipline notices now show that team too, and copy its captain.
+* New: the Leaders page has a Points Per Game board. A player needs at least half as many games as a typical player on that board (the median) to appear, and the minimum is shown under the board.
+* New: the Leaders page has an Average Team Age card, with a row for each team and one for the whole league (the league average only counts teams whose average is shown). Age is worked out from the date of birth given at registration (or, failing that, the birthday on the player's SportsPress record), as of the week of the season's first game, for regular-season players only; a team with fewer than 5 known ages shows a dash.
 
 = 1.9.0 =
 * New: the League Manager menu in the WordPress sidebar now opens out into the dashboard's pages (Schedule, Scores, Standings, Rosters, Payments, Waitlist and the rest), each taking you straight to that page.
