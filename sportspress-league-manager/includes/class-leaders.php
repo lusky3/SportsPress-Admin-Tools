@@ -64,12 +64,92 @@ class SPLM_Leaders {
 	}
 
 	/**
+	 * Rank players by points per game.
+	 *
+	 * Kept apart from rank() because the value is a float and the board has a
+	 * qualifier: without a minimum, a spare who scored once in one game would
+	 * top the league at 3.00. The minimum is half the highest GP in the scope,
+	 * so it tracks the early season and the last-N-weeks windows by itself.
+	 *
+	 * @param array $players Same shape as rank().
+	 * @param int   $limit   Rows to return; coerced to at least 1.
+	 * @return array array( rows => ordered rows, min_gp => int ).
+	 */
+	public static function rank_ppg( array $players, int $limit ): array {
+		$min_gp = self::min_gp( $players );
+		$rows   = array();
+
+		foreach ( $players as $player_id => $player ) {
+			$totals = isset( $player['totals'] ) && is_array( $player['totals'] ) ? $player['totals'] : array();
+			$gp     = (int) ( $totals['gp'] ?? 0 );
+			$points = self::values( $totals )['p'];
+
+			if ( $gp < 1 || $gp < $min_gp || $points < 1 ) {
+				continue;
+			}
+
+			$rows[] = array(
+				'player_id' => (int) $player_id,
+				'player'    => (string) ( $player['name'] ?? '' ),
+				'team'      => (string) ( $player['team'] ?? '' ),
+				'division'  => (string) ( $player['div_name'] ?? '' ),
+				// Float divisor: int / int returns an int when evenly divisible.
+				'value'     => round( $points / (float) $gp, 2 ),
+				'points'    => $points,
+				'gp'        => $gp,
+			);
+		}
+
+		usort( $rows, array( __CLASS__, 'compare_ppg' ) );
+
+		return array(
+			'rows'   => array_slice( $rows, 0, max( 1, $limit ) ),
+			'min_gp' => $min_gp,
+		);
+	}
+
+	/**
+	 * Order PPG rows by value, then games played, then name.
+	 *
+	 * Values are already rounded to 2 dp, so comparing them is exact enough
+	 * for a tie to mean "displays the same".
+	 *
+	 * @param array $a Row.
+	 * @param array $b Row.
+	 * @return int
+	 */
+	public static function compare_ppg( $a, $b ) {
+		if ( $a['value'] !== $b['value'] ) {
+			return $b['value'] <=> $a['value'];
+		}
+		if ( $a['gp'] !== $b['gp'] ) {
+			return $b['gp'] <=> $a['gp'];
+		}
+		return strcasecmp( $a['player'], $b['player'] );
+	}
+
+	/**
+	 * Games-played qualifier for the PPG board: half the highest GP, rounded up.
+	 *
+	 * @param array $players Same shape as rank().
+	 * @return int 0 when nobody has played.
+	 */
+	private static function min_gp( array $players ): int {
+		$gps = array();
+		foreach ( $players as $player ) {
+			$gps[] = (int) ( $player['totals']['gp'] ?? 0 );
+		}
+
+		return $gps ? (int) ceil( 0.5 * max( $gps ) ) : 0;
+	}
+
+	/**
 	 * Build one board set per division, ordered by the number in the division name.
 	 *
 	 * @param array $players   Same shape as rank().
 	 * @param array $stat_keys Keys to build boards for.
 	 * @param int   $limit     Rows per board.
-	 * @return array List of array( id, name, leaders ).
+	 * @return array List of array( id, name, leaders, ppg_min_gp ).
 	 */
 	public static function by_division( array $players, array $stat_keys, int $limit ): array {
 		$grouped = array();
@@ -86,11 +166,13 @@ class SPLM_Leaders {
 
 		$out = array();
 		foreach ( $grouped as $div_id => $members ) {
+			$ppg   = self::rank_ppg( $members, $limit );
 			$out[] = array(
-				'id'      => (int) $div_id,
-				'name'    => $names[ $div_id ],
-				'sort'    => preg_match( '/(\d+)/', $names[ $div_id ], $m ) ? (int) $m[1] : PHP_INT_MAX,
-				'leaders' => self::rank( $members, $stat_keys, $limit ),
+				'id'         => (int) $div_id,
+				'name'       => $names[ $div_id ],
+				'sort'       => preg_match( '/(\d+)/', $names[ $div_id ], $m ) ? (int) $m[1] : PHP_INT_MAX,
+				'leaders'    => self::rank( $members, $stat_keys, $limit ) + array( 'ppg' => $ppg['rows'] ),
+				'ppg_min_gp' => $ppg['min_gp'],
 			);
 		}
 

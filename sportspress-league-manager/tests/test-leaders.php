@@ -109,6 +109,73 @@ assert_test(
 $unassigned = SPLM_Leaders::by_division( array( 30 => player( 'Eve', 0, '', 5, 2, 2, 0 ) ), array( 'p' ), 10 );
 assert_test( array() === $unassigned, 'players with no division produce no division board' );
 
+echo "\n=== rank_ppg() ===\n\n";
+
+$ppg_players = array(
+	40 => player( 'Hank', 5, 'Division 1', 14, 10, 10, 0 ),  // 20 / 14 = 1.43
+	41 => player( 'Ivy', 5, 'Division 1', 7, 5, 5, 0 ),      // 10 / 7 = 1.43, fewer GP
+	42 => player( 'Jo', 5, 'Division 1', 1, 2, 1, 0 ),       // 3 / 1 = 3.00 but a 1 GP spare
+	43 => player( 'Kim', 5, 'Division 1', 14, 0, 0, 4 ),     // no points
+	44 => player( 'Lee', 5, 'Division 1', 13, 7, 7, 0 ),     // 14 / 13 = 1.08
+);
+$ppg = SPLM_Leaders::rank_ppg( $ppg_players, 10 );
+
+assert_test( 7 === $ppg['min_gp'], 'min_gp is ceil(50% of max GP): 14 -> 7' );
+assert_test(
+	array( 'Hank', 'Ivy', 'Lee' ) === array_column( $ppg['rows'], 'player' ),
+	'a 1-GP spare with 3 points and a zero-point player are excluded; equal PPG ties break to higher GP'
+);
+assert_test( 1.43 === $ppg['rows'][0]['value'] && is_float( $ppg['rows'][0]['value'] ), 'value is a float rounded to 2 dp' );
+assert_test( 20 === $ppg['rows'][0]['points'] && 14 === $ppg['rows'][0]['gp'], 'row carries points and gp as ints' );
+assert_test( 'Division 1' === $ppg['rows'][0]['division'] && 40 === $ppg['rows'][0]['player_id'], 'row carries division and player id' );
+
+$odd = SPLM_Leaders::rank_ppg( array( 1 => player( 'Odd', 5, 'Division 1', 9, 3, 3, 0 ) ), 10 );
+assert_test( 5 === $odd['min_gp'], 'odd max GP rounds the threshold up: 9 -> 5' );
+
+$edge = SPLM_Leaders::rank_ppg(
+	array(
+		1 => player( 'Full', 5, 'Division 1', 10, 5, 5, 0 ),
+		2 => player( 'Half', 5, 'Division 1', 5, 5, 5, 0 ),
+		3 => player( 'Under', 5, 'Division 1', 4, 5, 5, 0 ),
+	),
+	10
+);
+assert_test( array( 'Half', 'Full' ) === array_column( $edge['rows'], 'player' ), 'a player exactly at the threshold qualifies, one below does not' );
+
+$name_tie = SPLM_Leaders::rank_ppg(
+	array(
+		1 => player( 'Zed', 5, 'Division 1', 10, 5, 5, 0 ),
+		2 => player( 'Amy', 5, 'Division 1', 10, 5, 5, 0 ),
+	),
+	10
+);
+assert_test( array( 'Amy', 'Zed' ) === array_column( $name_tie['rows'], 'player' ), 'equal value and GP fall back to name' );
+
+$ppg_limited = SPLM_Leaders::rank_ppg( $ppg_players, 1 );
+assert_test( 1 === count( $ppg_limited['rows'] ), 'limit slices the PPG board' );
+
+$ppg_empty = SPLM_Leaders::rank_ppg( array(), 10 );
+assert_test( array() === $ppg_empty['rows'] && 0 === $ppg_empty['min_gp'], 'empty input yields no rows and min_gp 0' );
+
+$ppg_zero_gp = SPLM_Leaders::rank_ppg( array( 1 => player( 'Rebased', 5, 'Division 1', 0, 3, 2, 0 ) ), 10 );
+assert_test( array() === $ppg_zero_gp['rows'] && 0 === $ppg_zero_gp['min_gp'], 'window-rebased totals with gp 0 never divide by zero' );
+
+echo "\n--- PPG per division ---\n\n";
+
+$ppg_divs = SPLM_Leaders::by_division(
+	array(
+		50 => player( 'Ann', 5, 'Division 1', 20, 10, 10, 0 ),
+		51 => player( 'Bea', 7, 'Division 2', 6, 3, 3, 0 ),
+		52 => player( 'Cat', 7, 'Division 2', 2, 3, 3, 0 ),
+	),
+	SPLM_Leaders::STAT_KEYS,
+	10
+);
+assert_test( 10 === $ppg_divs[0]['ppg_min_gp'] && 3 === $ppg_divs[1]['ppg_min_gp'], 'each division computes its own min_gp' );
+assert_test( array( 'Bea' ) === array_column( $ppg_divs[1]['leaders']['ppg'], 'player' ), 'division PPG board applies the division qualifier' );
+assert_test( array( 'p', 'g', 'a', 'pim', 'ppg' ) === array_keys( $ppg_divs[0]['leaders'] ), 'division leaders gain a ppg board after the stat boards' );
+assert_test( array( 'p', 'g', 'a', 'pim' ) === SPLM_Leaders::STAT_KEYS, 'STAT_KEYS is unchanged' );
+
 echo "\n=== Results ===\n\n";
 echo "Passed: {$passed}\nFailed: {$failed}\n";
 exit( $failed > 0 ? 1 : 0 );
