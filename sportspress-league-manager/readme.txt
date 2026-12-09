@@ -63,7 +63,7 @@ Conveners can issue a suspension from the Notices page (Issue suspension) or fro
 == Changelog ==
 
 = 1.10.0 =
-* Fix: players with no season team in SportsPress showed no team on the Leaders boards; they now show the team they played for.
+* Fix: players with no season team in SportsPress showed no team on the Leaders boards; they now show the team they played for. SportsPress's league-0 "all leagues" row (a flag, not a team) is ignored too.
 * New: the Leaders page has a Points Per Game board. A player needs at least half as many games as a typical player on that board (the median) to appear, and the minimum is shown under the board.
 * New: the Leaders page has an Average Team Age card, with a row for each team and one for the whole league. Age is worked out from the date of birth given at registration, as of the season's first game; a team with fewer than 5 known ages shows a dash.
 
