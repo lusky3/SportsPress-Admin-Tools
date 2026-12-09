@@ -41,7 +41,7 @@ A comprehensive child plugin for SportsPress Admin Tools that automates the crea
 ## Requirements
 
 - WordPress 5.0 or higher
-- PHP 7.4 or higher
+- PHP 8.1 or higher
 - SportsPress plugin
 - SportsPress Admin Tools (parent plugin)
 
@@ -56,13 +56,13 @@ A comprehensive child plugin for SportsPress Admin Tools that automates the crea
 
 ### 1. Enable the Module
 
-1. Navigate to **SportsPress Admin Tools → Settings**
-2. Find **Schedule Generator** module
-3. Click **Enable**
+1. Navigate to **Settings → SportsPress Admin Tools**
+2. Find the **League Schedule Generator** module (module key `league_schedule_generator`)
+3. Tick it and save
 
 ### 2. Configure Your League
 
-1. Go to **Admin → Schedule Generator → Configuration**
+1. Go to **Schedule Generator** in the admin menu and open the **Basic Configuration** tab
 2. Set season dates and games per team
 3. Add divisions and teams
 4. Configure venues and time slots
@@ -72,10 +72,10 @@ A comprehensive child plugin for SportsPress Admin Tools that automates the crea
 
 ### 3. Generate Schedule
 
-1. Go to **Generate** tab
+1. Go to the **Generate Schedule** tab
 2. Click **Validate Configuration** to check for issues
 3. Click **Generate Schedule**
-4. Monitor progress (typically 10 seconds to 3 minutes)
+4. Monitor progress (typical times are in the Performance table below)
 5. Review schedule preview and statistics
 
 ### 4. Import to SportsPress
@@ -153,9 +153,12 @@ SPSG_Schedule_Generator (Main Plugin)
 │       ├── SPSG_Blackout_Constraint
 │       ├── SPSG_Distribution_Constraint
 │       ├── SPSG_Team_Restriction_Constraint
-│       └── SPSG_Division_Grouping_Constraint
+│       ├── SPSG_Division_Grouping_Constraint
+│       ├── SPSG_Championship_Time_Window_Constraint (postseason)
+│       ├── SPSG_Postseason_Day_Constraint (postseason)
+│       └── SPSG_Postseason_Week_Constraint (postseason)
 ├── SPSG_Statistics_Calculator (Schedule Analysis)
-├── SPSG_SportsPress_Importer (Event Creation)
+├── SPSG_Sports_Press_Importer (Event Creation)
 ├── SPSG_Export_Manager (CSV/XLSX Export)
 │   ├── SPSG_CSV_Exporter
 │   └── SPSG_XLSX_Exporter
@@ -168,7 +171,7 @@ SPSG_Schedule_Generator (Main Plugin)
 - **SPSG_Slot_Allocator**: Allocates matchups to specific dates, times, and venues using greedy algorithm with backtracking fallback
 - **SPSG_Constraint_Manager**: Validates games against all registered constraints with priority-based evaluation
 - **SPSG_Statistics_Calculator**: Calculates schedule statistics including games per team, venue utilization, and balance metrics
-- **SPSG_SportsPress_Importer**: Creates SportsPress events from generated schedules with conflict detection and resolution
+- **SPSG_Sports_Press_Importer**: Creates SportsPress events from generated schedules with conflict detection and resolution
 
 ### Generation Algorithm
 
@@ -207,7 +210,7 @@ Constraints are evaluated in priority order:
 - Configuration manager with CRUD operations
 - Configuration validation and sanitization
 - Change tracking system
-- Configuration presets (youth/adult/tournament)
+- Configuration presets (Summer League, Winter League, Tournament)
 - Export/import with version metadata
 - Matchup style configuration
 - Inter-division games configuration
@@ -235,7 +238,6 @@ Constraints are evaluated in priority order:
 - Advanced optimization algorithms (simulated annealing, genetic algorithms)
 - Multi-venue capacity constraints
 - Referee assignment integration
-- Playoff bracket generation
 - Mobile-responsive preview interface
 - Schedule versioning and comparison
 - Email notifications for schedule updates
@@ -325,7 +327,7 @@ Typical generation times on standard WordPress hosting:
 
 #### "Generation timeout"
 
-- Increase max generation time in SPAT settings
+- Increase "Maximum Generation Time" under Settings → SportsPress Admin Tools → Schedule Generator (default 300 seconds, range 60-3600)
 - Simplify configuration (fewer constraints)
 - Add more time slots/venues
 

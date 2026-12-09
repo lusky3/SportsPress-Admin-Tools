@@ -58,6 +58,8 @@ Tooltips and help text have been implemented throughout the Schedule Generator U
 - Right: `<span class="spsg-tooltip spsg-tooltip-right">`
 - Left: `<span class="spsg-tooltip spsg-tooltip-left">`
 
+The module and styles are in place, but the plugin's own admin screens do not currently render any `spsg-tooltip` markup; their help is shown as description text (see below). Add the markup above wherever a tooltip is wanted.
+
 ## Existing Help Text
 
 The following areas already have comprehensive help text:

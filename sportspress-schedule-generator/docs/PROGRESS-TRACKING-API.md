@@ -14,8 +14,8 @@ Retrieves the current generation progress.
 
 **Returns:** `array|false`
 
-- Returns progress data array if generation is in progress
-- Returns `false` if no generation is in progress
+- Returns progress data array if generation is in progress (or just finished successfully; see Transient Management)
+- Returns `false` if there is no progress record
 
 **Progress Data Structure:**
 
@@ -32,6 +32,8 @@ array(
 )
 ```
 
+When `request_cancel()` flags a run that already has progress, the stored array also gets `'status' => 'cancelled'` and a "Cancelling generation..." message.
+
 **Example:**
 
 ```php
@@ -42,7 +44,7 @@ if ($progress !== false) {
     echo "Phase: {$progress['phase']}\n";
     echo "Progress: {$progress['percentage']}%\n";
     echo "Status: {$progress['message']}\n";
-    
+
     if ($progress['estimated_time_remaining'] !== null) {
         echo "ETA: " . round($progress['estimated_time_remaining']) . " seconds\n";
     }
@@ -63,9 +65,9 @@ SPSG_Schedule_Engine::request_cancel(get_current_user_id());
 
 **Notes:**
 
-- Sets the cancellation flag in the progress transient
+- Sets a cancellation transient (`spsg_cancel_generation_{user_id}`, 5 minutes) and marks the progress record as cancelled
 - The generation will stop at the next cancellation check point
-- Partial results will be saved before returning
+- A cancelled run returns a `generation_cancelled` `WP_Error` with no schedule data; nothing is saved
 
 #### `generate_schedule($config)`
 
@@ -82,13 +84,13 @@ Generates a complete schedule with progress tracking.
 
 **Error Codes:**
 
-- `configuration_error`: Configuration validation failed
-- `generation_cancelled`: User cancelled generation
-- `generation_timeout`: Generation exceeded time limit
+- `configuration_error`: Feasibility check failed (data has `issues` and `suggestions`)
+- `generation_cancelled`: User cancelled generation (no data)
+- `generation_timeout`: Generation exceeded `spsg_max_generation_time` (data has `elapsed_time`, `max_time`, `games_scheduled`, `failed_games`, `partial_schedule`)
+- `postseason_matchup_error`: A postseason bracket's matchups could not be built
 - `allocation_cancelled`: Slot allocator aborted because the user cancelled (HTTP 409)
 - `allocation_timed_out`: Slot allocator aborted because the engine timeout fired (HTTP 408)
 - `allocation_failed`: Could not allocate all games
-- `infeasible_config`: Configuration is not feasible
 
 **Example:**
 
@@ -100,14 +102,13 @@ if (is_wp_error($result)) {
     $code = $result->get_error_code();
     $message = $result->get_error_message();
     $data = $result->get_error_data();
-    
+
     if ($code === 'configuration_error') {
         // Show configuration issues and suggestions
         $issues = $data['issues'];
         $suggestions = $data['suggestions'];
     } elseif ($code === 'generation_cancelled') {
-        // Show partial results
-        $partial_schedule = $data['partial_schedule'];
+        // Nothing was saved
     }
 } else {
     $schedule = $result['schedule'];
@@ -120,174 +121,54 @@ if (is_wp_error($result)) {
 The generation process goes through the following phases:
 
 1. **starting** (0%): Initializing generation
-2. **validation** (0-5%): Validating configuration
-3. **matchups** (5-10%): Generating team matchups
-4. **allocation** (10-90%): Allocating games to time slots
-5. **validation** (90-100%): Handling makeup games
-6. **complete** (100%): Generation complete
+2. **validation** (0%): Validating configuration (feasibility check)
+3. **matchups** (5%): Generating team matchups
+4. **allocation** (10-90%): Allocating games to time slots (the percentage tracks games placed)
+5. **complete** (100%): Generation complete
 
-## AJAX Integration Example
+## AJAX Integration
 
-### Start Generation
+The admin screen drives generation with three `wp_ajax_` actions. All require `manage_options` and send the nonce as `spsg_nonce`:
 
-```php
-add_action('wp_ajax_spsg_generate_schedule', 'spsg_ajax_generate_schedule');
+| Action | Nonce action | Purpose |
+|--------|--------------|---------|
+| `spsg_generate_schedule` | `spsg_generate_schedule` | Runs generation for the saved configuration named by the `config_id` POST field (an unsaved configuration is rejected with "Save the configuration before generating a schedule."). Validates, runs the feasibility check, generates, saves the result as the configuration's draft and responds with `schedule_id`, `schedule` and `stats`. On failure it responds with `message` and either `errors` (validation), `issues` (feasibility) or `error` (engine). |
+| `spsg_get_generation_progress` | `spsg_get_generation_progress` | Returns the current user's progress record, shaped for the UI (see below). |
+| `spsg_cancel_generation` | `spsg_cancel_generation` | Calls `SPSG_Schedule_Engine::request_cancel( get_current_user_id() )`. |
 
-function spsg_ajax_generate_schedule() {
-    check_ajax_referer('spsg_generate_schedule', 'nonce');
-    
-    if (!current_user_can('manage_options')) {
-        wp_send_json_error('Insufficient permissions');
-    }
-    
-    // Load configuration
-    $config_id = intval($_POST['config_id']);
-    $config = SPSG_Configuration_Manager::get_instance()->get_configuration($config_id);
-    
-    if (!$config) {
-        wp_send_json_error('Configuration not found');
-    }
-    
-    // Start generation
-    $engine = new SPSG_Schedule_Engine();
-    $result = $engine->generate_schedule($config);
-    
-    if (is_wp_error($result)) {
-        wp_send_json_error(array(
-            'code' => $result->get_error_code(),
-            'message' => $result->get_error_message(),
-            'data' => $result->get_error_data()
-        ));
-    } else {
-        // Store schedule in transient for preview
-        $schedule_id = uniqid('schedule_');
-        set_transient('spsg_schedule_' . $schedule_id, $result['schedule'], HOUR_IN_SECONDS);
-        
-        wp_send_json_success(array(
-            'schedule_id' => $schedule_id,
-            'stats' => $result['stats']
-        ));
-    }
-}
-```
+The REST API exposes the same operations under the `spsg/v1` namespace (`includes/class-rest-api.php`).
 
-### Poll for Progress
+### Progress response
+
+`spsg_get_generation_progress` replies with `wp_send_json_success()` of:
 
 ```php
-add_action('wp_ajax_spsg_get_generation_progress', 'spsg_ajax_get_progress');
-
-function spsg_ajax_get_progress() {
-    check_ajax_referer('spsg_get_progress', 'nonce');
-    
-    if (!current_user_can('manage_options')) {
-        wp_send_json_error('Insufficient permissions');
-    }
-    
-    $engine = new SPSG_Schedule_Engine();
-    $progress = $engine->get_progress();
-    
-    if ($progress === false) {
-        wp_send_json_error('No generation in progress');
-    } else {
-        wp_send_json_success($progress);
-    }
-}
+array(
+    'percentage'          => int,     // 0-100
+    'phase'               => string,  // engine phase
+    'phase_text'          => string,  // e.g. "Allocating slots"
+    'games_scheduled'     => int,
+    'total_games'         => int,
+    'estimated_remaining' => string,  // "Calculating...", "N min N sec", or "Complete"
+    'status'              => string,  // 'in_progress', 'complete' or 'cancelled'
+)
 ```
 
-### Cancel Generation
+When there is no progress record it replies with an error whose data is `array( 'message' => 'No generation in progress', 'status' => 'not_found' )`.
 
-```php
-add_action('wp_ajax_spsg_cancel_generation', 'spsg_ajax_cancel_generation');
+### JavaScript
 
-function spsg_ajax_cancel_generation() {
-    check_ajax_referer('spsg_cancel_generation', 'spsg_nonce');
-    
-    if (!current_user_can('manage_options')) {
-        wp_send_json_error('Insufficient permissions');
-    }
-    
-    SPSG_Schedule_Engine::request_cancel(get_current_user_id());
-    wp_send_json_success('Generation cancelled');
-}
-```
-
-## JavaScript Integration Example
+`assets/js/schedule-generator.js` starts generation, then polls `spsg_get_generation_progress` every 2 seconds, stopping on `status` of `complete` or `cancelled`. A `not_found` reply is ignored (generation may not have started yet).
 
 ```javascript
-// Start generation
-function startGeneration(configId) {
-    jQuery.ajax({
-        url: ajaxurl,
-        type: 'POST',
-        data: {
-            action: 'spsg_generate_schedule',
-            nonce: spsg_nonce,
-            config_id: configId
-        },
-        success: function(response) {
-            if (response.success) {
-                console.log('Generation complete:', response.data);
-            } else {
-                console.error('Generation failed:', response.data);
-            }
-        }
-    });
-    
-    // Start polling for progress
-    pollProgress();
-}
-
-// Poll for progress
-function pollProgress() {
-    const interval = setInterval(function() {
-        jQuery.ajax({
-            url: ajaxurl,
-            type: 'POST',
-            data: {
-                action: 'spsg_get_generation_progress',
-                nonce: spsg_progress_nonce
-            },
-            success: function(response) {
-                if (response.success) {
-                    const progress = response.data;
-                    
-                    // Update UI
-                    updateProgressBar(progress.percentage);
-                    updateStatusMessage(progress.message);
-                    
-                    if (progress.estimated_time_remaining !== null) {
-                        updateETA(progress.estimated_time_remaining);
-                    }
-                    
-                    // Stop polling if complete or cancelled
-                    if (progress.phase === 'complete' || progress.cancelled) {
-                        clearInterval(interval);
-                    }
-                } else {
-                    // No generation in progress
-                    clearInterval(interval);
-                }
-            }
-        });
-    }, 2000); // Poll every 2 seconds
-}
-
-// Cancel generation
-function cancelGeneration() {
-    jQuery.ajax({
-        url: ajaxurl,
-        type: 'POST',
-        data: {
-            action: 'spsg_cancel_generation',
-            nonce: spsg_cancel_nonce
-        },
-        success: function(response) {
-            if (response.success) {
-                console.log('Generation cancelled');
-            }
-        }
-    });
-}
+jQuery.post(ajaxurl, {
+    action: 'spsg_get_generation_progress',
+    spsg_nonce: spsgData.nonces.get_generation_progress
+}, function(response) {
+    if (response.success) {
+        updateProgressBar(response.data.percentage);
+    }
+});
 ```
 
 ## Error Handling
@@ -299,14 +180,14 @@ Configuration errors include actionable suggestions:
 ```php
 if (is_wp_error($result) && $result->get_error_code() === 'configuration_error') {
     $data = $result->get_error_data();
-    
+
     echo '<h3>Configuration Issues:</h3>';
     echo '<ul>';
     foreach ($data['issues'] as $issue) {
         echo '<li>' . esc_html($issue) . '</li>';
     }
     echo '</ul>';
-    
+
     echo '<h3>Suggestions:</h3>';
     echo '<ul>';
     foreach ($data['suggestions'] as $suggestion) {
@@ -318,31 +199,25 @@ if (is_wp_error($result) && $result->get_error_code() === 'configuration_error')
 
 ### Cancellation
 
-When generation is cancelled, partial results are available:
+When generation is cancelled the engine returns a `generation_cancelled` error with no data and discards the run:
 
 ```php
 if (is_wp_error($result) && $result->get_error_code() === 'generation_cancelled') {
-    $data = $result->get_error_data();
-    
-    echo 'Generation cancelled after scheduling ' . $data['games_scheduled'] . ' of ' . $data['total_games'] . ' games.';
-    
-    // Optionally use partial schedule
-    $partial_schedule = $data['partial_schedule'];
+    echo $result->get_error_message(); // "Schedule generation was cancelled."
 }
 ```
 
 ### Timeout
 
-When generation times out, partial results are saved:
+When generation times out, nothing is saved; the partial schedule is only attached to the error for the caller to inspect:
 
 ```php
 if (is_wp_error($result) && $result->get_error_code() === 'generation_timeout') {
     $data = $result->get_error_data();
-    
+
     echo 'Generation timed out after ' . round($data['elapsed_time']) . ' seconds.';
-    echo 'Scheduled ' . $data['games_scheduled'] . ' of ' . count($matchups) . ' games.';
-    
-    // Optionally use partial schedule
+    echo 'Scheduled ' . $data['games_scheduled'] . ' games.';
+
     $partial_schedule = $data['partial_schedule'];
 }
 ```
@@ -353,11 +228,13 @@ Progress is stored in a user-specific transient:
 
 - **Key format:** `spsg_generation_progress_{user_id}`
 - **Expiration:** 1 hour (HOUR_IN_SECONDS)
-- **Auto-cleanup:** Transient is deleted on completion, cancellation, or error
+- **Auto-cleanup:** Transient is deleted on cancellation, timeout or error. After a successful run it is left at the `complete` phase (100%) until it expires.
+- **Cache:** The engine also writes each update to the object cache (group `spsg_progress`); the transient is rewritten only on a phase change or a move of 5 or more percentage points.
+- **Cancel flag:** `spsg_cancel_generation_{user_id}` transient, 5 minutes
 
 ## Performance Considerations
 
-- Progress updates occur every 10 games to minimize transient writes
+- The slot allocator reports progress every 10 games placed; the transient is only rewritten on a phase change or a 5-point move
 - Cancellation checks are lightweight (simple boolean check)
 - Timeout checks use microtime comparison (very fast)
 - Estimated time remaining is calculated only when progress > 0%
@@ -373,7 +250,7 @@ The progress tracking system is designed for single-user generation:
 ## Best Practices
 
 1. **Poll frequency:** Poll for progress every 2-3 seconds
-2. **Timeout handling:** Set a reasonable max generation time (5 minutes default)
+2. **Timeout handling:** Set a reasonable max generation time (`spsg_max_generation_time`, 300 seconds default, 60-3600)
 3. **User feedback:** Always show progress percentage and status message
 4. **Error display:** Show both error message and suggestions
 5. **Cancellation:** Provide a cancel button during generation
@@ -384,7 +261,7 @@ The progress tracking system is designed for single-user generation:
 Enable debug logging to see detailed progress information:
 
 ```php
-update_option('spsg_enable_debug_logging', '1');
+update_option('spsg_enable_debug_logging', '1');  // the stored value is the string '1' or '0'
 ```
 
 Log messages will appear in the WordPress debug log with the prefix `[SPSG Engine]`.

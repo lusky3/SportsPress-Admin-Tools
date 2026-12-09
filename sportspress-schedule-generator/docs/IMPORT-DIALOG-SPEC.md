@@ -1,5 +1,14 @@
 # Import Options Dialog - Technical Specification
 
+> **Historical specification.** The dialog has shipped, so "Current State" below describes the code before it existed. Where the shipped code differs from the sketches in this file:
+>
+> - The dialog markup is rendered by `includes/class-admin-renderer.php` and driven by `assets/js/schedule-generator.js`; the handlers are `ajax_import_to_sportspress()` (`includes/class-schedule-generator.php`) and `ajax_get_import_dialog_data()` / `ajax_get_import_progress()` (`includes/class-admin-ajax.php`).
+> - Every AJAX request sends its nonce as `spsg_nonce` (not `nonce`).
+> - The generated schedule is read from the configuration's saved draft (`SPSG_Schedule_Draft_Store`, options named `spsg_schedule_*`), not from a transient.
+> - The import runs in chunks: the client sends `offset` and `limit` (default 50, clamped to 1-500) and the response carries `pagination` (`offset`, `limit`, `total`, `has_more`); progress is derived from those chunk responses.
+> - Extra options beyond those sketched: `create_placeholder_teams` and `config_id`. The dialog's other options are `conflict_resolution` (`skip` or `overwrite`), `event_status` (`publish`, `draft`, `pending`, `future`), `dry_run`, `league_id` and `season_id`.
+> - When the last chunk of a real (non-dry-run) import finishes, the draft is discarded.
+
 ## Overview
 
 Detailed specification for implementing the SportsPress import options dialog, the highest priority missing UI component.
@@ -161,8 +170,8 @@ public function ajax_get_import_dialog_data() {
     }
     
     // Get leagues and seasons from SportsPress
-    $leagues = SPSG_SportsPress_Integration::get_leagues();
-    $seasons = SPSG_SportsPress_Integration::get_seasons();
+    $leagues = SPSG_Sports_Press_Integration::get_leagues();
+    $seasons = SPSG_Sports_Press_Integration::get_seasons();
     
     wp_send_json_success(array(
         'leagues' => $leagues,
@@ -228,7 +237,7 @@ public function ajax_import_to_sportspress() {
         return;
     }
     
-    $importer = new SPSG_SportsPress_Importer();
+    $importer = new SPSG_Sports_Press_Importer();
     $results = $importer->import($schedule, $options);
     
     if (is_wp_error($results)) {
