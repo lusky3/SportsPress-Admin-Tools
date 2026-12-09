@@ -1,6 +1,6 @@
 # Development History
 
-This document consolidates the development history of the SportsPress Schedule Generator plugin, tracking major phases and completed features.
+This document consolidates the development history of the SportsPress Schedule Generator plugin, tracking major phases and completed features. It is a historical record of Phases 1 to 3.5: for what each release changed since, see the changelog in `readme.txt` and the repository `CHANGELOG.md`. Later work (postseason brackets, drafts, advanced weights and more) is described there, not here.
 
 ---
 
@@ -63,9 +63,7 @@ Implement comprehensive configuration management with validation, presets, and c
 
 #### 3. Configuration Presets
 
-- **Youth League Preset:** Weekend games, 45min matches, 14 games/team
-- **Adult League Preset:** Weekday evenings, 60min matches, 12 games/team
-- **Tournament Preset:** Weekend intensive, 60min matches, 4 games/team
+- **Presets as shipped:** Summer League (Friday nights, 18 games/team), Winter League (Friday and Sunday nights, 24 games/team) and Tournament (weekend, 4 games/team); see PRESET-SYSTEM.md. An early draft of this phase planned Youth League and Adult League presets, which were never shipped.
 - AJAX-based preset loading
 - Customizable after application
 
@@ -306,7 +304,7 @@ Implement the core schedule generation engine with advanced algorithms and Sport
 - `SPSG_Slot_Allocator` - Date/time/venue assignment
 - `SPSG_Constraint_Manager` - Constraint validation
 - `SPSG_Statistics_Calculator` - Schedule analysis
-- `SPSG_SportsPress_Importer` - Event creation
+- `SPSG_Sports_Press_Importer` - Event creation
 - `SPSG_Export_Manager` - Export coordination
 - `SPSG_CSV_Exporter` - CSV formatting
 - `SPSG_XLSX_Exporter` - XLSX formatting
@@ -433,6 +431,8 @@ Implement the core schedule generation engine with advanced algorithms and Sport
 - Referee preference management
 
 #### Playoff Bracket Generation
+
+> Partly delivered in 1.3.0 as postseason/playoffs configurations (a cross round-robin into Championship and Consolation games, seeded from standings). Elimination brackets below were not built.
 
 - Single elimination brackets
 - Double elimination brackets
@@ -567,8 +567,10 @@ SPSG_Schedule_Generator
 │       ├── SPSG_Distribution_Constraint
 │       ├── SPSG_Team_Restriction_Constraint
 │       └── SPSG_Division_Grouping_Constraint
+│       (later: SPSG_Championship_Time_Window_Constraint, SPSG_Postseason_Day_Constraint,
+│        SPSG_Postseason_Week_Constraint)
 ├── SPSG_Statistics_Calculator (Schedule Analysis)
-├── SPSG_SportsPress_Importer (Event Creation)
+├── SPSG_Sports_Press_Importer (Event Creation)
 ├── SPSG_Export_Manager (CSV/XLSX Export)
 │   ├── SPSG_CSV_Exporter
 │   └── SPSG_XLSX_Exporter
@@ -625,13 +627,12 @@ SPSG_Schedule_Generator
 
 ## Version History
 
-### Version 1.0.0 (Current)
+### Version 1.0.0
 
 - **Release Date:** June 2024
-- **Status:** Production Ready
 - **Features:** All Phase 1-3 features complete
-- **Known Issues:** None critical
-- **Next Version:** 1.1.0-rc3 (April 2026) — security hardening, performance optimization, WordPress coding standards
+
+Later versions (1.1.0 onward; the current version is in the plugin header and `readme.txt`) are recorded in the `readme.txt` changelog.
 
 ---
 
@@ -647,15 +648,13 @@ SPSG_Schedule_Generator
 
 ### Developer Documentation
 
-- [UNUSED-CODE-AUDIT.md](../UNUSED-CODE-AUDIT.md) - Code audit findings
 - Test files in `tests/` directory
 - Inline code documentation (PHPDoc)
 
 ### Historical Documentation
 
-- Phase 2 task documents (archived in `tasks/` directory)
-- Verification documents (archived in `tests/` directory)
-- Planning documents (archived in `docs/archive/` directory)
+- Verification documents (archived in `tests/reports/`)
+- Phase 2 task documents and earlier planning documents are no longer in the repository
 
 ### Removed: makeup-game scheduling (1.3.10)
 
@@ -672,4 +671,4 @@ and `…/includes/class-schedule-engine.php` (`handle_makeup_games`). The
 
 **Last Updated:** September 2026  
 **Document Version:** 1.0  
-**Status:** Current and Maintained
+**Status:** Historical record (Phases 1-3.5)

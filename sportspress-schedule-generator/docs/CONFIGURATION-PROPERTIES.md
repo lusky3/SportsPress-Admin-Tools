@@ -21,7 +21,7 @@ This document describes all configuration properties available in the Schedule G
 
 - **Property:** `name`
 - **Type:** String
-- **Required:** Yes
+- **Required:** No (an unnamed configuration is listed as "Unnamed Configuration")
 - **Description:** A descriptive name for this configuration
 - **Example:** `"Spring 2024 Youth League"`
 
@@ -62,7 +62,7 @@ This document describes all configuration properties available in the Schedule G
 - **Property:** `games_per_team`
 - **Type:** Integer
 - **Required:** Yes
-- **Range:** 1-50
+- **Range:** any positive integer (no upper limit; 0 or less is rejected)
 - **Description:** Total number of games each team should play
 - **Example:** `12`
 - **Notes:**
@@ -126,8 +126,7 @@ array(
 **Validation:**
 
 - Each division must have at least 2 teams
-- Team names must be unique within a division
-- Division IDs must be unique
+- At least one division is required
 
 ---
 
@@ -234,8 +233,8 @@ Each team plays every other team in their division exactly once.
 
 **Requirements:**
 
-- Games per team = Number of teams - 1
-- Example: 8 teams = 7 games per team
+- Games per team must be at least Number of teams - 1
+- Example: 8 teams = at least 7 games per team
 
 **Use Cases:**
 
@@ -262,8 +261,8 @@ Each team plays every other team in their division twice (home and away).
 
 **Requirements:**
 
-- Games per team = (Number of teams - 1) × 2
-- Example: 8 teams = 14 games per team
+- Games per team must be at least (Number of teams - 1) × 2
+- Example: 8 teams = at least 14 games per team
 
 **Use Cases:**
 
@@ -543,10 +542,16 @@ Simply omit the property or use an empty array:
 
 ```php
 'team_restrictions' => array(
-    'back_to_back_avoid' => array('Team 1', 'Team 2'),  // Avoid consecutive games
-    'overlap_avoid' => array('Team 3', 'Team 4')        // Avoid same time slot
+    'back_to_back_avoid' => array(
+        array( 'teams' => array('Team 1', 'Team 2') )   // Avoid consecutive-day games
+    ),
+    'overlap_avoid' => array(
+        array( 'teams' => array('Team 3', 'Team 4'), 'buffer_minutes' => 30 )  // Avoid overlapping games
+    )
 )
 ```
+
+Each entry is a restriction group of at least two team names; groups with fewer than two teams are dropped on save. `buffer_minutes` (overlap groups only) is capped at 240. The legacy keys `back_to_back_avoidance` and `overlap_avoidance` are still read.
 
 ### Division Grouping
 
@@ -560,7 +565,7 @@ Simply omit the property or use an empty array:
 ```php
 'division_grouping' => array(
     'enabled' => true,   // Group division games in consecutive slots
-    'priority' => 5      // Priority level (1-10)
+    'priority' => 5      // Priority level (integer, default 5; not range-checked)
 )
 ```
 
@@ -630,6 +635,12 @@ array(
     )
 )
 ```
+
+---
+
+## Other Properties
+
+The configuration object (`SPSG_Schedule_Configuration`) also carries properties documented elsewhere or set by the admin screens: `venue_blackout_dates` (venue id => dates), `venue_date_availability` (date-specific venue time overrides), `generic_teams` (roster-filling policy), and the postseason fields (`is_postseason`, `postseason_source_config_id`, `round_robin_weeks`, `championship_day`, `consolation_day`, `seed_resolution_mode`). See the class docblocks for details.
 
 ---
 

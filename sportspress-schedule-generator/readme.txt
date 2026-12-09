@@ -27,7 +27,7 @@ SportsPress Schedule Generator automates the creation of complex sports league s
 * **Export** - CSV for data processing and styled XLSX for human reading.
 * **SportsPress Import** - Direct import of generated schedules into SportsPress events with conflict detection.
 * **Configuration Management** - Save, load, clone, import/export configurations with change tracking.
-* **Preset Templates** - Quick start templates for youth, adult, and tournament leagues.
+* **Preset Templates** - Quick start templates: Summer League, Winter League and Tournament.
 * **Progress Tracking** - Real-time progress indicators during generation with cancellation support.
 
 == Installation ==

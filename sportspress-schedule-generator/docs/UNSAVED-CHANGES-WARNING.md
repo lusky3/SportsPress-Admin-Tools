@@ -30,9 +30,9 @@ The warning flag is reset (no warning shown) when:
 
 ### JavaScript Code Location
 
-File: `sportspress-schedule-generator/includes/class-admin.php`
+File: `sportspress-schedule-generator/assets/js/admin-ui.js`
 
-The code is added via `wp_add_inline_script()` in the `enqueue_admin_scripts()` method.
+The warning text is localized in `includes/class-admin.php` (`unsavedChanges` in the script's i18n data).
 
 ### Key Components
 
@@ -43,6 +43,10 @@ var formChanged = false;
 var initialFormData = $("#spsg-config-form").serialize();
 
 $("#spsg-config-form").on("change input", "input, select, textarea", function() {
+    // Fields inside the generated-schedule preview (export filters etc.) are ignored
+    if ($(this).closest("#spsg-schedule-preview-container").length) {
+        return;
+    }
     var currentFormData = $("#spsg-config-form").serialize();
     formChanged = (currentFormData !== initialFormData);
 });
@@ -53,9 +57,8 @@ $("#spsg-config-form").on("change input", "input, select, textarea", function() 
 ```javascript
 $(window).on("beforeunload", function(e) {
     if (formChanged) {
-        var message = "You have unsaved changes. Are you sure you want to leave?";
-        e.returnValue = message;
-        return message;
+        e.returnValue = i18n.unsavedChanges;  // "You have unsaved changes. Are you sure you want to leave?"
+        return i18n.unsavedChanges;
     }
 });
 ```
@@ -233,7 +236,8 @@ This prevents double warnings where the user sees both:
 
 ## Related Files
 
-- `sportspress-schedule-generator/includes/class-admin.php` - Main implementation
+- `sportspress-schedule-generator/assets/js/admin-ui.js` - Main implementation
+- `sportspress-schedule-generator/includes/class-admin.php` - Localized warning text
 - `sportspress-schedule-generator/assets/js/schedule-generator.js` - Additional JavaScript functionality
 
 ## Notes

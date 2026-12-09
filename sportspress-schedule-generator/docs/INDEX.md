@@ -14,7 +14,7 @@ Complete guide to all documentation for the SportsPress Schedule Generator plugi
 ### Configuration Reference
 
 - **[CONFIGURATION-PROPERTIES.md](CONFIGURATION-PROPERTIES.md)** - Complete reference for all configuration properties
-- **[PRESET-SYSTEM.md](PRESET-SYSTEM.md)** - Guide to using configuration presets (Youth/Adult/Tournament)
+- **[PRESET-SYSTEM.md](PRESET-SYSTEM.md)** - Guide to using configuration presets (Summer League, Winter League, Tournament)
 - **[CHANGE-TRACKING.md](CHANGE-TRACKING.md)** - Understanding the change tracking system
 
 ---
@@ -45,6 +45,11 @@ Complete guide to all documentation for the SportsPress Schedule Generator plugi
 - **[IMPORT-DIALOG-SPEC.md](IMPORT-DIALOG-SPEC.md)** - Import dialog specification
 - **[PROGRESS-TRACKING-API.md](PROGRESS-TRACKING-API.md)** - Progress tracking API documentation
 - **[VENUE-CSV-IMPORT-PLAN.md](VENUE-CSV-IMPORT-PLAN.md)** - CSV venue schedule import implementation plan
+- **[CLONE-CONFIGURATION-FEATURE.md](CLONE-CONFIGURATION-FEATURE.md)** - Clone Configuration feature
+- **[SPORTSPRESS-IMPORT-GUIDE.md](SPORTSPRESS-IMPORT-GUIDE.md)** - Importing a league structure from SportsPress
+- **[IMPORT-LEAGUE-FIXES.md](IMPORT-LEAGUE-FIXES.md)** - League import fixes (historical)
+- **[TOOLTIPS-IMPLEMENTATION.md](TOOLTIPS-IMPLEMENTATION.md)** - Field tooltips
+- **[UNSAVED-CHANGES-WARNING.md](UNSAVED-CHANGES-WARNING.md)** - Unsaved-changes warning
 
 ---
 

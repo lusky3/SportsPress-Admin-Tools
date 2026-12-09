@@ -19,7 +19,7 @@ The Clone Configuration feature allows users to duplicate existing schedule conf
 
 - **Configuration must be selected:** You cannot clone without selecting a configuration first
 - **Name cannot be empty:** The new configuration name must contain at least one non-whitespace character
-- **Name must be unique:** Duplicate names will be rejected by the system
+- **Duplicate names are not rejected:** the clone is saved as a separate configuration with its own id, even if another configuration has the same name
 
 ### Error Messages
 
@@ -27,7 +27,8 @@ The Clone Configuration feature allows users to duplicate existing schedule conf
 |-------|-------|----------|
 | "Please select a configuration to clone" | No configuration selected | Select a configuration from the dropdown first |
 | "Configuration name cannot be empty" | Empty or whitespace-only name entered | Enter a valid name with at least one character |
-| "Configuration with this name already exists" | Duplicate name | Choose a different name |
+| "No name provided for cloned configuration" | Server received an empty name | Enter a name |
+| "Configuration not found" | The source configuration no longer exists | Reload the page and pick a configuration |
 | "Clone request failed" | Network or server error | Check your connection and try again |
 
 ## Developer Guide
@@ -36,14 +37,14 @@ The Clone Configuration feature allows users to duplicate existing schedule conf
 
 The clone feature consists of three components:
 
-1. **Backend AJAX Handler** (`class-admin.php`)
+1. **Backend AJAX Handler** (`SPSG_Admin_Ajax::ajax_clone_config()` in `includes/class-admin-ajax.php`)
    - Action: `spsg_clone_config`
-   - Handles cloning logic and database operations
+   - Calls `SPSG_Configuration_Manager::clone_configuration()`
    - Returns new configuration ID on success
 
-2. **UI Button** (`class-admin.php`)
+2. **UI Button** (`includes/class-admin-renderer.php`)
    - Button ID: `spsg-clone-config`
-   - Conditionally displayed when configuration is selected
+   - Hidden until the configuration has been saved (has an id)
    - Positioned after "Save As New" button
 
 3. **JavaScript Handler** (`schedule-generator.js`)
@@ -109,7 +110,7 @@ SPSG.cloneConfiguration();
 
 **Parameters:**
 
-- `nonce` (string, required): Security nonce
+- `spsg_nonce` (string, required): Security nonce
 - `config_id` (string, required): ID of configuration to clone
 - `new_name` (string, required): Name for the new configuration
 
@@ -127,26 +128,17 @@ SPSG.cloneConfiguration();
 }
 ```
 
-**Error:**
-
-```json
-{
-  "success": false,
-  "data": {
-    "message": "Error message here"
-  }
-}
-```
+**Error:** `success` is false and `data` is the error message string, for example `"Configuration not found"` or `"Insufficient permissions"`.
 
 **Security:**
 
-- Nonce verification: `check_ajax_referer('spsg_clone_config', 'nonce')`
+- Nonce verification: `check_ajax_referer('spsg_clone_config', 'spsg_nonce')`
 - Capability check: `current_user_can('manage_options')`
 - Input sanitization: `sanitize_text_field()`
 
 ### Nonce Registration
 
-The nonce is registered in the `enqueue_admin_scripts()` method:
+The nonce is registered in `includes/class-admin.php` and passed to the script through `spsgData.nonces`:
 
 ```php
 wp_localize_script('spsg-admin-js', 'spsgData', array(
@@ -167,9 +159,9 @@ $result = $this->config_manager->clone_configuration($config_id, $new_name);
 
 This method:
 
-1. Loads the original configuration
-2. Creates a new configuration with the new name
-3. Copies all settings and data
+1. Loads the original configuration (`WP_Error` `config_not_found` if it does not exist)
+2. Drops its id and created/modified timestamps and sets the new name
+3. Saves it through `save()` (so it is sanitized and validated again)
 4. Returns the new configuration ID
 
 ### Error Handling
@@ -185,8 +177,7 @@ This method:
 - Invalid nonce
 - Insufficient permissions
 - Configuration not found
-- Duplicate name
-- Database errors
+- Save failed validation
 
 All errors are displayed to the user via the message system.
 
@@ -198,7 +189,7 @@ All errors are displayed to the user via the message system.
 - [ ] Clone with no configuration selected (should error)
 - [ ] Clone and cancel prompt (should abort)
 - [ ] Clone with empty name (should error)
-- [ ] Clone with duplicate name (should error)
+- [ ] Clone with duplicate name (allowed; creates a second configuration of that name)
 - [ ] Clone with whitespace-only name (should error)
 - [ ] Clone with very long name
 - [ ] Clone with special characters in name
@@ -214,7 +205,7 @@ Run the verification script:
 php tests/manual/verify-clone-javascript.php
 ```
 
-Expected output: All 20 checks should pass.
+Expected output: all checks should pass (a manual verification script; it needs a running WordPress install).
 
 ### Browser Compatibility
 
@@ -312,7 +303,7 @@ Tested and working in:
 - Custom modal instead of native prompt
 - Client-side duplicate name checking
 - Loading spinner during operation
-- Keyboard shortcut (Ctrl+D)
+- Keyboard shortcut
 
 ### Possible
 
