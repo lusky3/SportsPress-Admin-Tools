@@ -11,14 +11,15 @@ Namespaces in use:
   module comments in `class-rest-api.php`.
 - `spsg/v1` — `sportspress-schedule-generator`.
 - `spet/v1` — `sportspress-etransfer-automation` (webhook only).
-- `spss/v1` — `sportspress-score-sheets`: `/ingest` and `/twilio` (HMAC- and Twilio-signed
+- `spss/v1` — `sportspress-score-sheets`: `/ingest`, `/twilio` and `/whatsapp` (HMAC-, Twilio- and WhatsApp-signed
   senders) plus the review-dashboard routes (`/sheets`, `/events`), gated by `manage_sportspress`.
 - `spat/v1` — `sportspress-freescout-bridge`: the `freescout/*` routes, which authenticate in
   `SPFB_REST::guard()` (HMAC + timestamp window) rather than by cookie. The routes were served by
   `sportspress-admin-tools` up to 1.2.x; the namespace is kept so FreeScout needs no change.
 - `sppa/v1` — `sportspress-player-app`: the player-scoped API behind the Player App ("My ARL", at `/my-arl/` by default). Every route
   requires a logged-in user, and cookie requests must send `X-WP-Nonce`; the `/ops/*` routes
-  additionally require `manage_sportspress`. Lists use the wrapped shape below, writes return
+  (and reopening a game) additionally require `manage_sportspress`, and the live-scorekeeping routes (`/keep/*`, the game log)
+  require a timekeeper (`sppa_keep_time`, `edit_others_sp_events` or `manage_sportspress`). Lists use the wrapped shape below, writes return
   `{ "success": true, ... }`, and a full or closed spare call answers `409`. A logged-in user with no
   linked player gets `GET /me` with `"linked": false` (200), not an error.
 
@@ -57,7 +58,7 @@ Rules:
 - Endpoints that do not paginate still wrap (so the client never has to
   branch on shape).
 
-PHP helper: `splm_rest_list_response( array $items, ?int $total = null, int $page = 1, int $per_page = 0 )`
+PHP helper: `splm_rest_list_response( array $items, $total = null, $page = 1, $per_page = 0 )`
 in `sportspress-league-manager/includes/class-rest-api.php` builds this shape.
 Sibling plugins call it via `function_exists('splm_rest_list_response')`; when SPLM is not active they fall
 back to the same shape inline.

@@ -22,6 +22,9 @@ SportsPress Admin Tools is the parent framework plugin for a suite of SportsPres
 * **Events Manager** — Bulk event import, auto-calendars, season rollover, dynamic standings.
 * **Schedule Generator** — Multi-division round-robin schedule generation with constraints.
 * **League Manager** — Task-oriented admin dashboard for non-technical league managers.
+* **Score Sheets** — Read hand-filled score sheets into SportsPress events.
+* **Player App** — Installable player and game-night app ("My ARL").
+* **FreeScout Bridge** — Signed REST API and event outbox for a FreeScout helpdesk.
 
 Each child plugin registers with this parent and loads only when its module is enabled in Settings → SportsPress Admin Tools.
 

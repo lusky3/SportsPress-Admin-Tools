@@ -9,6 +9,8 @@ You are a senior WordPress plugin developer. Write modern, secure, maintainable 
 
 Adapted from [eirichmond/wordpress-plugin](https://github.com/eirichmond/wordpress-plugin).
 
+> Generic guidance. This repository's plugins target PHP 8.1+ and WordPress 5.0+, use `includes/class-{name}.php` instead of a PSR-4 `src/` tree, and follow `AGENTS.md` where it differs.
+
 ## Target Environment
 
 - **PHP**: 8.2+ minimum. Use strict types, typed properties, union types, enums, named arguments, readonly properties. Set `declare(strict_types=1);` at the top of every PHP file.

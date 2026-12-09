@@ -36,7 +36,7 @@ SportsPress Player Registration automatically creates SportsPress player records
 
 1. Create WooCommerce products with "registration" in category name
 2. Add season categories in format W2024-25, S2025, etc.
-3. Use "player" or "goalie" product tags for position assignment
+3. Tag goalie registration products "goalie"; all other registration products are registered as players
 4. Configure automatic creation and role assignment in settings
 
 == Changelog ==
