@@ -120,7 +120,7 @@ $ppg_players = array(
 );
 $ppg = SPLM_Leaders::rank_ppg( $ppg_players, 10 );
 
-assert_test( 7 === $ppg['min_gp'], 'min_gp is ceil(50% of max GP): 14 -> 7' );
+assert_test( 7 === $ppg['min_gp'], 'min_gp is ceil(50% of the median GP): median 13 -> 7' );
 assert_test(
 	array( 'Hank', 'Ivy', 'Lee' ) === array_column( $ppg['rows'], 'player' ),
 	'a 1-GP spare with 3 points and a zero-point player are excluded; equal PPG ties break to higher GP'
@@ -130,17 +130,49 @@ assert_test( 20 === $ppg['rows'][0]['points'] && 14 === $ppg['rows'][0]['gp'], '
 assert_test( 'Division 1' === $ppg['rows'][0]['division'] && 40 === $ppg['rows'][0]['player_id'], 'row carries division and player id' );
 
 $odd = SPLM_Leaders::rank_ppg( array( 1 => player( 'Odd', 5, 'Division 1', 9, 3, 3, 0 ) ), 10 );
-assert_test( 5 === $odd['min_gp'], 'odd max GP rounds the threshold up: 9 -> 5' );
+assert_test( 5 === $odd['min_gp'], 'a lone player is the median; the threshold rounds up: 9 -> 5' );
 
 $edge = SPLM_Leaders::rank_ppg(
 	array(
 		1 => player( 'Full', 5, 'Division 1', 10, 5, 5, 0 ),
-		2 => player( 'Half', 5, 'Division 1', 5, 5, 5, 0 ),
-		3 => player( 'Under', 5, 'Division 1', 4, 5, 5, 0 ),
+		2 => player( 'Full2', 5, 'Division 1', 10, 4, 4, 0 ),
+		3 => player( 'Full3', 5, 'Division 1', 10, 3, 3, 0 ),
+		4 => player( 'Half', 5, 'Division 1', 5, 5, 5, 0 ),
+		5 => player( 'Under', 5, 'Division 1', 4, 5, 5, 0 ),
 	),
 	10
 );
-assert_test( array( 'Half', 'Full' ) === array_column( $edge['rows'], 'player' ), 'a player exactly at the threshold qualifies, one below does not' );
+assert_test( 5 === $edge['min_gp'], 'median 10 -> min_gp 5' );
+assert_test( array( 'Half', 'Full', 'Full2', 'Full3' ) === array_column( $edge['rows'], 'player' ), 'a player exactly at the threshold qualifies, one below does not' );
+
+$even = SPLM_Leaders::rank_ppg(
+	array(
+		1 => player( 'A', 5, 'Division 1', 4, 1, 1, 0 ),
+		2 => player( 'B', 5, 'Division 1', 5, 1, 1, 0 ),
+		3 => player( 'C', 5, 'Division 1', 10, 1, 1, 0 ),
+		4 => player( 'D', 5, 'Division 1', 11, 1, 1, 0 ),
+	),
+	10
+);
+assert_test( 4 === $even['min_gp'], 'even count: median is the mean of the middle two (7.5), halved and rounded up: 4' );
+
+$outlier_players = array();
+for ( $i = 1; $i <= 10; $i++ ) {
+	$outlier_players[ $i ] = player( 'Reg' . $i, 5, 'Division 1', 20, 10, 10, 0 );
+}
+$outlier_players[11] = player( 'Spare', 5, 'Division 1', 57, 10, 10, 0 );
+$outlier             = SPLM_Leaders::rank_ppg( $outlier_players, 20 );
+assert_test( 10 === $outlier['min_gp'], 'a 57-GP multi-team spare does not drag the qualifier up: median 20 -> 10' );
+assert_test( 11 === count( $outlier['rows'] ), 'the 20-GP players all qualify alongside the outlier' );
+
+$zero_ignored = SPLM_Leaders::rank_ppg(
+	array(
+		1 => player( 'Rebased', 5, 'Division 1', 0, 0, 0, 0 ),
+		2 => player( 'Real', 5, 'Division 1', 8, 4, 4, 0 ),
+	),
+	10
+);
+assert_test( 4 === $zero_ignored['min_gp'], 'players with 0 GP are left out of the median' );
 
 $name_tie = SPLM_Leaders::rank_ppg(
 	array(
@@ -166,12 +198,12 @@ $ppg_divs = SPLM_Leaders::by_division(
 	array(
 		50 => player( 'Ann', 5, 'Division 1', 20, 10, 10, 0 ),
 		51 => player( 'Bea', 7, 'Division 2', 6, 3, 3, 0 ),
-		52 => player( 'Cat', 7, 'Division 2', 2, 3, 3, 0 ),
+		52 => player( 'Cat', 7, 'Division 2', 1, 3, 3, 0 ),
 	),
 	SPLM_Leaders::STAT_KEYS,
 	10
 );
-assert_test( 10 === $ppg_divs[0]['ppg_min_gp'] && 3 === $ppg_divs[1]['ppg_min_gp'], 'each division computes its own min_gp' );
+assert_test( 10 === $ppg_divs[0]['ppg_min_gp'] && 2 === $ppg_divs[1]['ppg_min_gp'], 'each division computes its own min_gp' );
 assert_test( array( 'Bea' ) === array_column( $ppg_divs[1]['leaders']['ppg'], 'player' ), 'division PPG board applies the division qualifier' );
 assert_test( array( 'p', 'g', 'a', 'pim', 'ppg' ) === array_keys( $ppg_divs[0]['leaders'] ), 'division leaders gain a ppg board after the stat boards' );
 assert_test( array( 'p', 'g', 'a', 'pim' ) === SPLM_Leaders::STAT_KEYS, 'STAT_KEYS is unchanged' );

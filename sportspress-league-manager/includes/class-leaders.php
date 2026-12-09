@@ -68,7 +68,7 @@ class SPLM_Leaders {
 	 *
 	 * Kept apart from rank() because the value is a float and the board has a
 	 * qualifier: without a minimum, a spare who scored once in one game would
-	 * top the league at 3.00. The minimum is half the highest GP in the scope,
+	 * top the league at 3.00. The minimum is half the median GP in the scope,
 	 * so it tracks the early season and the last-N-weeks windows by itself.
 	 *
 	 * @param array $players Same shape as rank().
@@ -129,7 +129,11 @@ class SPLM_Leaders {
 	}
 
 	/**
-	 * Games-played qualifier for the PPG board: half the highest GP, rounded up.
+	 * Games-played qualifier for the PPG board: half the median GP, rounded up.
+	 *
+	 * The median is taken over players who have played; the maximum would let
+	 * a multi-team spare (50+ GP against a 16-22 game team season) price
+	 * everyone else off the board.
 	 *
 	 * @param array $players Same shape as rank().
 	 * @return int 0 when nobody has played.
@@ -137,10 +141,21 @@ class SPLM_Leaders {
 	private static function min_gp( array $players ): int {
 		$gps = array();
 		foreach ( $players as $player ) {
-			$gps[] = (int) ( $player['totals']['gp'] ?? 0 );
+			$gp = (int) ( $player['totals']['gp'] ?? 0 );
+			if ( $gp > 0 ) {
+				$gps[] = $gp;
+			}
+		}
+		if ( ! $gps ) {
+			return 0;
 		}
 
-		return $gps ? (int) ceil( 0.5 * max( $gps ) ) : 0;
+		sort( $gps );
+		$count  = count( $gps );
+		$middle = intdiv( $count, 2 );
+		$median = 0 === $count % 2 ? ( $gps[ $middle - 1 ] + $gps[ $middle ] ) / 2 : $gps[ $middle ];
+
+		return (int) ceil( 0.5 * $median );
 	}
 
 	/**

@@ -82,7 +82,7 @@ echo "\n=== build_payload() ===\n\n";
 assert_test( isset( $payload['overall']['ppg'] ), 'overall has a ppg board' );
 assert_test( 'Alice' === $payload['overall']['ppg'][0]['player'], 'overall ppg is ranked (Alice 1.0 PPG first)' );
 assert_test( 2 === count( $payload['divisions'] ) && isset( $payload['divisions'][0]['leaders']['ppg'], $payload['divisions'][1]['leaders']['ppg'] ), 'each division has a ppg board' );
-assert_test( 5 === $payload['scope']['ppg_min_gp']['overall'], 'overall ppg qualifier is ceil(50% of max GP)' );
+assert_test( 5 === $payload['scope']['ppg_min_gp']['overall'], 'overall ppg qualifier is ceil(50% of median GP)' );
 assert_test( 5 === $payload['scope']['ppg_min_gp']['divisions']->{5}, 'division 5 qualifier' );
 assert_test( 2 === $payload['scope']['ppg_min_gp']['divisions']->{7}, 'division 7 qualifier' );
 assert_test( isset( $payload['team_ages']['teams'], $payload['team_ages']['league'], $payload['team_ages']['as_of'] ), 'team_ages has teams, league and as_of' );
