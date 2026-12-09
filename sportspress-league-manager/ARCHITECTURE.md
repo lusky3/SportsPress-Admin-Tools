@@ -2,15 +2,23 @@
 
 **Plugin:** `sportspress-league-manager`
 **Prefix:** `SPLM_`
-**Version:** 1.0.0
+**Version:** 1.0.0 design baseline (the plugin has since moved on; see the note below)
 **Parent:** SportsPress Admin Tools (`SPAT_Plugin_Manager`)
 **Author:** Cody (lusky3)
+
+> **Status: original design record, partly superseded.** Sections 1-4, 6, 9-13 and 15 describe the 1.0.0 design: an `admin-ajax` + server-rendered admin UI (`SPLM_Admin_Ajax`, `SPLM_Admin_Renderer`, `SPLM_Help_Provider`, `league-manager.css/js`), a `manage_league` capability and a first-run wizard. None of those exist in the shipped plugin. Today:
+>
+> - The dashboard is a React SPA (`src/dashboard/`, compiled to `build/`) on a front-end page using `templates/template-league-dashboard.php`; the League Manager admin menu redirects to it (creating the page on first use).
+> - Data goes through the REST API in the `splm/v1` namespace (`class-rest-api.php` and the per-feature `class-*-rest.php` files), not `admin-ajax`. The only `wp_ajax_` handlers left are the Player Notes CRUD and the FreeScout secret reveal.
+> - The gate is `manage_sportspress` (`SPLM_Capabilities`); there is no `manage_league` capability and no `splm_show_cap_assignment` or `splm_dashboard_layout` setting.
+> - Help is the in-app Help page (`src/dashboard/pages/Help.jsx`); there is no first-run wizard.
+> - Six modules are registered (section 7), not three. Section 7 and 7.1 are current. For file layout and the REST surface, see `README.md` and `docs/technical.md`.
 
 ---
 
 ## 1. Purpose
 
-A frontend-facing child plugin that gives league managers (non-admin users with the `manage_league` capability) a clean WordPress admin interface to manage teams, rosters, fees, schedules, and standings — without requiring `manage_options` or direct access to SportsPress post editors.
+A frontend-facing child plugin that gives league managers (non-admin users with the `manage_sportspress` capability) a clean WordPress admin interface to manage teams, rosters, fees, schedules, and standings — without requiring `manage_options` or direct access to SportsPress post editors.
 
 ---
 
@@ -299,9 +307,9 @@ Each feature is a separate module ID registered with `SPAT_Plugin_Manager`. The 
 | Module ID                     | Feature                        | Controls                                    |
 |-------------------------------|--------------------------------|---------------------------------------------|
 | `league_manager_dashboard`    | Dashboard & health check       | Top-level page, SP config validation        |
-| `league_roster_management`    | Roster management              | Team/roster submenu, CSV upload AJAX        |
-| `league_fee_tracking`         | Fee tracking                   | Fee lookup submenu, fee search AJAX         |
-| `league_player_notes`         | Player notes                   | Notes meta box, AJAX CRUD, frontend display |
+| `league_roster_management`    | Roster management              | Roster viewing and CSV upload (REST)        |
+| `league_fee_tracking`         | Fee tracking                   | Payments page and export (REST)             |
+| `league_player_notes`         | Player notes                   | Notes meta box, AJAX CRUD (`wp_ajax_splm_*_player_note`), frontend display |
 | `league_discipline`           | Penalty discipline             | Discipline schema/digest, Leaders penalty-watch panel |
 | `league_waitlist`             | Registration waitlist          | Waitlist schema, purchase gate, offer emails, `splm/v1/waitlist*` routes |
 

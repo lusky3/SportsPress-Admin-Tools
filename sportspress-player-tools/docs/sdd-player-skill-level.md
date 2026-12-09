@@ -3,7 +3,7 @@
 **Project:** SportsPress Admin Tools — Player Tools Module
 **Author:** Cody Lusk
 **Date:** 2026-04-18
-**Status:** Draft
+**Status:** Draft (design record; sections 5 and 6 updated to match the shipped code)
 **Version:** 1.0
 
 ## 1. Introduction
@@ -198,13 +198,13 @@ WHERE assigned to selected league (or all if league_id = 0)
 
 | Position | Raw Score Formula | Rationale |
 |----------|-------------------|-----------|
-| Skater | `points / games_played` | PPG is the standard hockey productivity metric |
+| Skater | `(goals × 2 + assists × 0.5) / games_played` | Weighted points per game; weights are filterable via `spt_skill_goal_weight` and `spt_skill_assist_weight` |
 | Goalie | `-goals_against_average` | Negated so lower GAA = higher raw score |
 
 **Step 3 — Rank and map to 1–10:**
 
 ```
-Sort players by raw_score descending
+Per pool (skaters and goalies are ranked separately), sort players by raw_score descending
 For each player at rank R out of N total:
     percentile = (N - R) / max(N - 1, 1)
     skill_level = round(percentile × 9) + 1
@@ -216,7 +216,7 @@ This produces a uniform distribution: the best player gets 10, the worst gets 1,
 
 | Key | Name | Skater Formula | Status |
 |-----|------|----------------|--------|
-| `ppg` | Points Per Game | `p / gp` | Phase 2 |
+| `ppg` | Points Per Game | `(g×2 + a×0.5) / gp` | Shipped (weighted; the `spt_skill_formula` option is only cleaned up on uninstall) |
 | `custom` | Custom Weights | `(g×W1 + a×W2 - pim×W3) / gp` | Phase 4 |
 
 Extensible via `spt_skill_calculate_raw_score` filter:
@@ -230,9 +230,9 @@ $raw = apply_filters( 'spt_skill_calculate_raw_score', $raw, $player_id, $stats,
 ### 6.1 Access Control
 
 - All skill level operations require `manage_options` capability
-- Meta box save uses `check_admin_referer()` with a dedicated nonce
+- Meta box save verifies a dedicated nonce (`spt_skill_level_save`)
 - Bulk calculation uses `admin_post` hook (requires authenticated admin)
-- No REST API or frontend exposure
+- No frontend exposure. The League Manager REST API exposes a bulk-calculate route (`POST /skills/calculate`) for its dashboard
 
 ### 6.2 Input Validation
 

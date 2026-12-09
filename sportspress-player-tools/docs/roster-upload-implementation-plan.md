@@ -1,5 +1,7 @@
 # Roster Upload Implementation Plan
 
+> **Status: historical design plan, not the shipped behaviour.** The shipped feature is the Batch Player List Creator (Tools → Upload Player Lists, CSV only, `Team`/`Name` columns; see [batch-list-creator.md](batch-list-creator.md)). It lives in `includes/class-batch-list-creator.php`, not in Player Modifications, and has no XLSX support, email/number matching or conflict-resolution screen as described below.
+
 ## Overview
 
 Add CSV/XLSX roster upload functionality to sp_list pages for bulk player list management with team assignments, season handling, and conflict resolution.

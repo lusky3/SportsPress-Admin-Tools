@@ -17,7 +17,7 @@ SportsPress Events Manager adds event and season management tools to SportsPress
 
 * **Auto-Create Calendars** - Automatically creates a calendar when a new team is saved, with configurable naming (prefix, suffix, separator, division).
 * **Bulk Event Import** - Upload XLSX or CSV files to create SportsPress events. Flexible column matching, auto-creates missing teams/venues/leagues.
-* **League Table Generator** *(coming soon)* - Create league tables with teams pre-populated from league and season filters. Not yet available; the module is a placeholder pending a future release.
+* **League Table Generator** - Create a league table for a league and season, pre-populated with that group's teams and the standard columns, from the Events Manager settings tab.
 * **Season Rollover Wizard** - Guided workflow to transition teams between seasons. Creates new season, assigns teams, optionally creates calendars and rosters, archives old events.
 * **Dynamic Standings** - Frontend shortcode (`[arl_standings]`) with AJAX-powered season and type filtering for league tables.
 * **Dynamic Schedule** - Frontend shortcode (`[arl_schedule id="123"]`, or `calendar="123"`) that lists a Calendar's games with AJAX Season, Division, Team and Show filters. Attributes: `status` (all, upcoming, results), `season` and `division` slugs, `team` id, plus the `[event_list]` display options. The Calendar's date range and number limit apply to the initial view only; visitor-driven lists are capped at 500 games. Shareable links use the `season`, `division`, `team` and `show` URL parameters. Requires the Events Management module.
@@ -29,7 +29,7 @@ SportsPress Events Manager adds event and season management tools to SportsPress
 2. Upload the plugin folder to `/wp-content/plugins/`.
 3. Activate the plugin through the WordPress admin.
 4. Go to Settings → SportsPress Admin Tools.
-5. Enable desired modules: Events Management, Season Rollover, Dynamic Standings.
+5. Enable desired modules: Events Management, League Table Generator, Season Rollover, Dynamic Standings.
 
 == Frequently Asked Questions ==
 

@@ -3,7 +3,9 @@
 **Project:** SportsPress Admin Tools — League Manager Module
 **Author:** Cody Lusk
 **Date:** 2026-04-18
-**Status:** Draft
+**Status:** Draft (design record; access control and UI references updated to the shipped code)
+
+> **Implementation note.** Notes are gated by `manage_sportspress` (`SPLM_Capabilities::can_access_notes()`), not `manage_options`, so League Managers can use them. The handlers live in `SPLM_Player_Notes` (not `SPLM_Admin_Ajax`, which no longer exists), and the dashboard surface is the Rosters page's Notes button with a count (`GET /splm/v1/notes`, `/notes/counts`), not a dashboard card or `SPLM_Admin_Renderer`. Where this document says `manage_options`, read `manage_sportspress`.
 **Version:** 1.0
 
 ## 1. Introduction
@@ -14,7 +16,7 @@ This document describes the design for a player notes system within the SportsPr
 
 ### 1.2 Scope
 
-The feature adds a note management system tied to `sp_player` posts. Notes are plain text, author-tracked, optionally categorized, and visible only to users with the `manage_options` capability. Notes appear on the player edit screen, the League Manager roster page, the frontend player profile (admin-only), and a dashboard widget.
+The feature adds a note management system tied to `sp_player` posts. Notes are plain text, author-tracked, optionally categorized, and visible only to users with the `manage_sportspress` capability. Notes appear on the player edit screen, the League Manager roster page, the frontend player profile (admin-only), and a dashboard widget.
 
 ### 1.3 Audience
 
@@ -138,7 +140,7 @@ Note Created → is_deleted = 0, created_at = NOW()
 
 **Location:** Main column (normal context, default priority) of `sp_player` post editor. Main column is used instead of sidebar because notes need more horizontal space for readability.
 **Hook:** `add_meta_boxes_sp_player`
-**Capability gate:** `manage_options`
+**Capability gate:** `manage_sportspress`
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
@@ -213,7 +215,7 @@ Note Created → is_deleted = 0, created_at = NOW()
 
 **Location:** Below player statistics on single `sp_player` pages
 **Hook:** `sportspress_after_player_template` filter
-**Capability gate:** `manage_options` — panel is not rendered at all for non-admins
+**Capability gate:** `manage_sportspress` — panel is not rendered at all for non-admins
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
@@ -267,7 +269,7 @@ Note Created → is_deleted = 0, created_at = NOW()
 
 ### 5.1 AJAX Endpoints
 
-All endpoints use `wp_ajax_` hooks, require the `splm_ajax_nonce` nonce, and are gated by `manage_options` capability via the existing `verify_request()` pattern in `SPLM_Admin_Ajax`.
+All endpoints use `wp_ajax_` hooks, require the `splm_ajax_nonce` nonce, and are gated by the `manage_sportspress` capability (`SPLM_Capabilities::can_access_notes()`) in `SPLM_Player_Notes`.
 
 #### `splm_get_player_notes`
 
@@ -374,7 +376,7 @@ Edit an existing note. Only the original author can edit, and only within 24 hou
 
 #### `splm_delete_player_note`
 
-Soft-delete a note. Any user with `manage_options` can delete any note.
+Soft-delete a note. Any user who can access notes can delete any note.
 
 **Request:**
 
@@ -434,9 +436,9 @@ Retrieve recent notes across all players (for dashboard widget).
 
 | Check | Where | How |
 |-------|-------|-----|
-| Capability | All AJAX handlers | `current_user_can('manage_options')` via `verify_request()` |
-| Capability | Meta box rendering | `current_user_can('manage_options')` before `add_meta_box()` |
-| Capability | Frontend panel | `current_user_can('manage_options')` before rendering; section omitted from HTML entirely for non-admins |
+| Capability | All AJAX handlers | `SPLM_Capabilities::can_access_notes()` |
+| Capability | Meta box rendering | `SPLM_Capabilities::can_access_notes()` before `add_meta_box()` |
+| Capability | Frontend panel | `SPLM_Capabilities::can_access_notes()` before rendering; section omitted from HTML entirely for other users |
 | Nonce | All AJAX handlers | `check_ajax_referer('splm_ajax_nonce', '_ajax_nonce')` |
 | Edit ownership | Update endpoint | `$note->author_id === get_current_user_id()` |
 | Edit window | Update endpoint | `$note->created_at` within 24 hours of `current_time('mysql')` |

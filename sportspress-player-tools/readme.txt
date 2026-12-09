@@ -28,7 +28,7 @@ SportsPress Player Tools adds enhanced player management features to SportsPress
 1. Install and activate SportsPress Admin Tools (parent plugin).
 2. Install and activate this plugin.
 3. Go to Settings → SportsPress Admin Tools.
-4. Enable desired modules (Player Modifications, Stats Enabler, Batch List Creator).
+4. Enable desired modules (Player Modifications, Stats Enabler, Batch List Creator, Player Skill Level).
 5. Save settings.
 
 == Frequently Asked Questions ==

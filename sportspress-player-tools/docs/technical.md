@@ -11,7 +11,7 @@ SPAT_Plugin_Manager::register_plugin('player_modifications', array(
     'name' => 'Player Modifications',
     'description' => 'Advanced player management tools',
     'parent_module' => 'player_modifications',
-    'version' => '1.0.1',
+    'version' => SPT_VERSION,
     'file' => __FILE__
 ));
 ```
@@ -30,11 +30,15 @@ sportspress-player-tools/
 ├── includes/
 │   ├── class-admin.php                 # Admin interface integration
 │   ├── class-batch-list-creator.php    # CSV upload and list creation
+│   ├── class-captain-carryover.php     # Carries a captain to the next season's list
 │   ├── class-email-sync.php            # Bulk email population tool
+│   ├── class-freescout-player-actions.php # FreeScout player actions
+│   ├── class-freescout-provider.php    # FreeScout ticket-sidebar player card
 │   ├── class-player-modifications.php  # Player data tools
 │   ├── class-player-profile-picture.php # Profile picture upload
 │   ├── class-player-skill-level.php    # Skill level tracking (1-10)
-│   └── class-player-stats-enabler.php  # Statistics configuration
+│   ├── class-player-stats-enabler.php  # Statistics configuration
+│   └── class-rest-api.php              # REST endpoints (rosters, schedule generation)
 ├── docs/
 │   ├── batch-list-creator.md           # User documentation
 │   ├── sdd-player-skill-level.md       # Skill level design doc
@@ -85,18 +89,15 @@ sp_player => 16084
 
 **Team Meta:** `sp_list`
 
-Teams have a single `sp_list` meta field pointing to their active roster:
+Teams carry one `sp_list` meta row per attached roster (multi-value):
 
 ```php
 // Team 2575 meta
 sp_list => 111518
+sp_list => 111602
 ```
 
-When a new list is created for a team:
-
-1. Previous `sp_list` value is deleted
-2. New list ID is set
-3. Old list remains but is detached
+When a new list is created for a team, its ID is appended (only if not already present) under a per-team lock (`sppt_team_list_<team id>`); existing `sp_list` rows are left in place. If the lock stays contended, the team is reported in the skipped notice.
 
 ### Player Statistics
 
@@ -121,7 +122,7 @@ spt_captain => 103396
 
 **Frontend Display:**
 
-- Filter: `sportspress_list_player_name`
+- Filter: `sportspress_list_player_name` (only fired by older SportsPress versions)
 - Adds `<span class="spt-captain-indicator">C</span>` after captain's name
 - Customizable via `spt_captain_indicator_text` filter
 - SportsPress Pro 2.7.31 does not fire `sportspress_list_player_name`; the badge is also added through `sportspress_player_list_data` (core player list template)
@@ -151,7 +152,7 @@ Used by Player Registration module for automatic user-player linking.
    - Validates CSV file
    - Parses with case-insensitive headers
    - Cleans player names (removes prefixes/suffixes)
-   - Stores data in `spt_batch_list_data` option
+   - Stores data (rows, matches, reviewed pages, overrides) as JSON in the `spat_temp_data` table, one row per user
 
 2. **Preview** (`show_preview`)
    - Retrieves data from option
@@ -309,14 +310,15 @@ $statistics = get_posts(array(
 - Injects "Upload Player Lists" button on sp_list page
 - Uses JavaScript to add button after page title
 
-**sportspress_list_player_name**
+**sportspress_list_player_name** (filter)
 
-- Adds captain indicator to player names
-- Filter applied in `class-player-modifications.php`
+- Adds captain indicator to player names on SportsPress versions that fire it
+- SportsPress Pro 2.7.31 does not, so the badge is also added via `sportspress_player_list_data`
+- Applied in `class-player-modifications.php`
 
 ### Filters
 
-**spat_captain_indicator_text**
+**spt_captain_indicator_text**
 
 - Customize captain indicator text
 - Default: "C"
@@ -397,9 +399,8 @@ if ($_FILES['csv_file']['error'] !== UPLOAD_ERR_OK) {
 
 ### Data Storage
 
-- Use WordPress options for temporary data (preview)
-- Transients can fail across redirects
-- Clean up options after processing
+- Preview data lives in the `spat_temp_data` table (keyed by user and data type), not in options or transients
+- Rows are cleaned up after processing; the daily `spt_cleanup_old_temp_data` cron removes stale ones
 
 ### Slim Select Integration
 
@@ -426,32 +427,6 @@ document.querySelectorAll('select[name^="team["], select[name^="player["]').forE
 Prevents Slim Select from causing uneven column widths.
 
 ## Extending
-
-### Custom Display Options
-
-Add custom columns to the display options:
-
-```php
-add_filter('spt_display_options', function($options) {
-    $options['custom'] = array(
-        'label' => 'Custom Field',
-        'type' => 'basic',
-        'checked' => false
-    );
-    return $options;
-});
-```
-
-### Custom Name Cleaning
-
-Modify name cleaning rules:
-
-```php
-add_filter('spt_clean_player_name', function($name) {
-    // Custom cleaning logic
-    return $name;
-});
-```
 
 ### Custom Captain Indicator
 
