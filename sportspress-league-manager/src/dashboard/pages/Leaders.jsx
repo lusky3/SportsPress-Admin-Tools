@@ -69,7 +69,7 @@ function TeamAges( { teamAges, division } ) {
 					<tbody>
 						{ teams.map( ( t ) => (
 							<tr key={ t.team_id }>
-								<td>{ t.team }</td>
+								<th scope="row">{ t.team }</th>
 								<td>{ t.division }</td>
 								<td className="splm-table__pts">{ formatAge( t.average_age ) }</td>
 								<td>{ t.known } of { t.players }</td>
@@ -86,7 +86,7 @@ function TeamAges( { teamAges, division } ) {
 					</tbody>
 				</table>
 			</div>
-			<p className="splm-muted">Based on date of birth at registration. Not affected by the Range filter.</p>
+			<p className="splm-muted">Based on date of birth at registration. Regular season only; not affected by the Range or playoff filters.</p>
 			{ hasDash && <p className="splm-muted">{ `\u2014 means fewer than ${ MIN_KNOWN_AGES } players on the team have a known age.` }</p> }
 		</section>
 	);

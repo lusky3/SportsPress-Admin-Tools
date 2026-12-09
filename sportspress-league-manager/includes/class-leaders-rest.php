@@ -228,11 +228,8 @@ class SPLM_Leaders_REST {
 			$season,
 			$players,
 			$limit,
-			array(
-				'window_weeks'     => $window_weeks,
-				'include_playoffs' => $include_playoffs,
-				'division'         => $division,
-			)
+			compact( 'window_weeks', 'include_playoffs', 'division' ),
+			$include_playoffs ? SPLM_Player_Stats_Aggregator::for_season( $season_id, array( 'include_playoffs' => false ) ) : null
 		);
 
 		set_transient( $cache_key, $payload, self::CACHE_TTL );
@@ -253,21 +250,20 @@ class SPLM_Leaders_REST {
 	 * @param array  $players Aggregator output for the season.
 	 * @param int    $limit   Rows per board.
 	 * @param array  $scope   window_weeks, include_playoffs, division.
+	 * @param ?array $regular Regular-season-only player set for the team ages;
+	 *                        null reuses $players (no playoff games in it).
 	 * @return array
 	 */
-	public static function build_payload( $season, array $players, int $limit, array $scope ): array {
+	public static function build_payload( $season, array $players, int $limit, array $scope, ?array $regular = null ): array {
 		$start    = SPLM_Player_Stats_Aggregator::season_start( $players );
 		$division = (int) $scope['division'];
-		if ( $division ) {
-			$players = array_filter(
-				$players,
-				function ( $player ) use ( $division ) {
-					return (int) $player['div_id'] === $division;
-				}
-			);
-		}
+		$players  = self::in_division( $players, $division );
 
-		$ages    = self::team_ages( $players, $start );
+		// Team ages always use the regular-season set, whatever the playoff
+		// toggle says (same reasoning as the Range filter): toggling playoffs
+		// would change the known count by one for a playoff-only spare, letting
+		// a reader difference two averages to estimate one person's age.
+		$ages    = self::team_ages( null === $regular ? $players : self::in_division( $regular, $division ), $start );
 		$players = self::rebase_window( $players, (int) $scope['window_weeks'], $start );
 		$overall = SPLM_Leaders::rank( $players, SPLM_Leaders::STAT_KEYS, $limit );
 		$ppg     = SPLM_Leaders::rank_ppg( $players, $limit );
@@ -290,6 +286,26 @@ class SPLM_Leaders_REST {
 			'overall'   => $overall + array( 'ppg' => $ppg['rows'] ),
 			'divisions' => $by_div,
 			'team_ages' => $ages,
+		);
+	}
+
+	/**
+	 * Keep only one division's players; 0 keeps everyone.
+	 *
+	 * @param array $players  Players keyed by id.
+	 * @param int   $division Division term id, or 0.
+	 * @return array
+	 */
+	private static function in_division( array $players, int $division ): array {
+		if ( ! $division ) {
+			return $players;
+		}
+
+		return array_filter(
+			$players,
+			function ( $player ) use ( $division ) {
+				return (int) $player['div_id'] === $division;
+			}
 		);
 	}
 

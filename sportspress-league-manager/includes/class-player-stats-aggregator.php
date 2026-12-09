@@ -398,10 +398,10 @@ class SPLM_Player_Stats_Aggregator {
 
 		$tally = array_filter(
 			$team_tally[ $player_id ] ?? array(),
-			function ( $appearances, $team_id ) {
+			function ( $team_id ) {
 				return (int) $team_id > 0;
 			},
-			ARRAY_FILTER_USE_BOTH
+			ARRAY_FILTER_USE_KEY
 		);
 		if ( ! $tally ) {
 			return 0;

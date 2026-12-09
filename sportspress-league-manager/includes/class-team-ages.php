@@ -22,6 +22,10 @@ class SPLM_Team_Ages {
 
 	/**
 	 * Plausible playing-age window, in whole years (inclusive).
+	 *
+	 * SportsPress post_date is usually the record-creation date on this site
+	 * (records from 2016 on); those start passing the 16-year floor around the
+	 * 2032 season, so revisit this then.
 	 */
 	const MIN_AGE = 16;
 	const MAX_AGE = 90;

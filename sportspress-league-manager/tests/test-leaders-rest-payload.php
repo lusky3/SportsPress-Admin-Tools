@@ -100,6 +100,15 @@ $only_7 = SPLM_Leaders_REST::build_payload( $season, $players, 10, array_merge( 
 assert_test( 1 === count( $only_7['team_ages']['teams'] ) && 20 === $only_7['team_ages']['teams'][0]['team_id'], 'team ages honour the division filter' );
 assert_test( '2025-09-08' === $only_7['team_ages']['as_of'], 'reference date comes from the full set, not the division' );
 
+echo "\n--- team ages ignore the playoff toggle ---\n\n";
+
+$with_spare = $players + array( 7 => fixture_player( 'Gus', 20, 7, 1, 0, 0 ) );
+$po_scope   = array_merge( $scope, array( 'include_playoffs' => true ) );
+$po_payload = SPLM_Leaders_REST::build_payload( $season, $with_spare, 10, $po_scope, $players );
+assert_test( $payload['team_ages'] === $po_payload['team_ages'], 'team ages identical with include_playoffs on, given the regular-season set' );
+$po_default = SPLM_Leaders_REST::build_payload( $season, $with_spare, 10, $po_scope );
+assert_test( $po_default['team_ages'] !== $po_payload['team_ages'], 'without a regular-season set the board set is used (control)' );
+
 $empty = SPLM_Leaders_REST::build_payload( $season, array(), 10, $scope );
 assert_test( '{}' === json_encode( $empty['scope']['ppg_min_gp']['divisions'] ), 'empty divisions encode as a JSON object' );
 

@@ -39,6 +39,8 @@ assert_test( null === SPLM_Team_Ages::parse_dob( '1990-02-30' ), 'rejects 1990-0
 // age_on.
 assert_test( 35 === SPLM_Team_Ages::age_on( '1990-09-08', $ref ), 'birthday today counts' );
 assert_test( 34 === SPLM_Team_Ages::age_on( '1990-09-09', $ref ), 'birthday tomorrow -> one less' );
+assert_test( 32 === SPLM_Team_Ages::age_on( '1992-02-29', '2025-02-28' ), 'leap-day DOB: day before the non-leap birthday' );
+assert_test( 33 === SPLM_Team_Ages::age_on( '1992-02-29', '2025-03-01' ), 'leap-day DOB: counts a year on 1 March' );
 assert_test( 35 === SPLM_Team_Ages::age_on( '1990-05-23', $ref ), 'birthday earlier in year' );
 assert_test( null === SPLM_Team_Ages::age_on( '2019-03-01', $ref ), 'a 2019 post_date is under 16' );
 assert_test( 16 === SPLM_Team_Ages::age_on( '2009-09-08', $ref ), '16 is accepted' );
