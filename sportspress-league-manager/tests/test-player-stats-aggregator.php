@@ -106,6 +106,21 @@ assert_test(
 );
 assert_test( '' === $agg::season_start( array() ), 'no players yields an empty season start' );
 
+echo "\n=== attributed_team() ===\n\n";
+
+// Private and WordPress-free, so reach it by reflection.
+$attributed = new ReflectionMethod( $agg, 'attributed_team' );
+$attr       = function ( $player_id, $roster, $tally ) use ( $attributed ) {
+	return $attributed->invoke( null, $player_id, array( 'roster' => $roster ), $tally );
+};
+
+assert_test( 7 === $attr( 1, array( 1 => 7 ), array( 1 => array( 9 => 3 ) ) ), 'a positive roster team wins over the box-score tally' );
+assert_test( 9 === $attr( 1, array( 1 => -1 ), array( 1 => array( 9 => 3, 8 => 1 ) ) ), 'a -1 roster entry (SportsPress "no team") falls back to the tally' );
+assert_test( 9 === $attr( 1, array(), array( 1 => array( 8 => 1, 9 => 3 ) ) ), 'no roster entry falls back to the most frequent tally team' );
+assert_test( 0 === $attr( 1, array( 1 => -1 ), array() ), 'a -1 roster entry with no tally yields 0, never -1' );
+assert_test( 0 === $attr( 1, array(), array( 1 => array( -1 => 4 ) ) ), 'a non-positive tally team is never returned' );
+assert_test( 8 === $attr( 1, array(), array( 1 => array( -1 => 4, 8 => 2 ) ) ), 'a non-positive tally team is skipped in favour of a real one' );
+
 echo "\n=== Results ===\n\n";
 echo "Passed: {$passed}\nFailed: {$failed}\n";
 exit( $failed > 0 ? 1 : 0 );

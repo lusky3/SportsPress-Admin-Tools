@@ -347,7 +347,8 @@ class SPLM_Player_Stats_Aggregator {
 				continue;
 			}
 			foreach ( $leagues as $season_map ) {
-				if ( is_array( $season_map ) && ! empty( $season_map[ $season_id ] ) ) {
+				// -1 is SportsPress's "no team this season", not a roster entry.
+				if ( is_array( $season_map ) && (int) ( $season_map[ $season_id ] ?? 0 ) > 0 ) {
 					$roster[ (int) $player_id ] = (int) $season_map[ $season_id ];
 					break;
 				}
@@ -364,7 +365,7 @@ class SPLM_Player_Stats_Aggregator {
 	/**
 	 * The team a player counts for.
 	 *
-	 * Prefers the season roster mapping; falls back to the team they most often
+	 * Prefers the season roster mapping (a positive team id only); falls back to the team they most often
 	 * appeared for, so a player with no roster row still lands on a board
 	 * instead of vanishing.
 	 *
@@ -374,11 +375,19 @@ class SPLM_Player_Stats_Aggregator {
 	 * @return int
 	 */
 	private static function attributed_team( $player_id, array $maps, array $team_tally ) {
-		if ( ! empty( $maps['roster'][ $player_id ] ) ) {
-			return (int) $maps['roster'][ $player_id ];
+		// SportsPress stores -1 for "no team this season"; only a real id counts.
+		$roster = (int) ( $maps['roster'][ $player_id ] ?? 0 );
+		if ( $roster > 0 ) {
+			return $roster;
 		}
 
-		$tally = $team_tally[ $player_id ] ?? array();
+		$tally = array_filter(
+			$team_tally[ $player_id ] ?? array(),
+			function ( $appearances, $team_id ) {
+				return (int) $team_id > 0;
+			},
+			ARRAY_FILTER_USE_BOTH
+		);
 		if ( ! $tally ) {
 			return 0;
 		}

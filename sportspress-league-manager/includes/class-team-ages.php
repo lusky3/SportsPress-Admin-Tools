@@ -103,7 +103,7 @@ class SPLM_Team_Ages {
 		);
 		foreach ( $players as $player_id => $player ) {
 			$team_id = (int) ( $player['team_id'] ?? 0 );
-			if ( 0 === $team_id ) {
+			if ( $team_id <= 0 ) {
 				continue;
 			}
 			$dob = self::pick( (array) ( $dobs[ $player_id ] ?? array() ), $ref );

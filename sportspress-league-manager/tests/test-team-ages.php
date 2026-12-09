@@ -104,6 +104,10 @@ for ( $i = 0; $i < 2; $i++ ) {
 // Team 0 players are skipped.
 $players[ $pid ] = tp( 'Free', 0, '', 0, '' );
 $dobs[ $pid ]    = array( '1990-01-01' );
+$pid++;
+// Team -1 (SportsPress "no team") is skipped too.
+$players[ $pid ] = tp( 'NoTeam', -1, '', 0, '' );
+$dobs[ $pid ]    = array( '1991-01-01' );
 
 $out = SPLM_Team_Ages::summarise( $players, $dobs, $ref );
 assert_test( array( 'teams', 'league', 'as_of' ) === array_keys( $out ), 'summarise returns teams/league/as_of' );
@@ -119,9 +123,9 @@ assert_test(
 	'team entry has the contract keys'
 );
 assert_test( 2 === $by['Alpha']['team_id'] && 5 === $by['Alpha']['division_id'] && 'Division 1' === $by['Alpha']['division'], 'ids and names carried over' );
-assert_test( 4 === count( $out['teams'] ), 'team 0 skipped' );
+assert_test( 4 === count( $out['teams'] ), 'team 0 and team -1 skipped (no team_id <= 0 row)' );
 $league_exp = round( ( 5 * 30 + 5 * 40 + 4 * 45 + 3 * 30 + 2 * 41 ) / 19, 1 );
-assert_test( 19 === $out['league']['known'] && 20 === $out['league']['players'], 'league counts exclude team 0' );
+assert_test( 19 === $out['league']['known'] && 20 === $out['league']['players'], 'league counts exclude team 0 and team -1' );
 assert_test( $league_exp === $out['league']['average_age'], 'league average over all known players (' . $league_exp . ')' );
 
 // Division filter input respected.
