@@ -255,15 +255,19 @@ class SPLM_Leaders_REST {
 	 * @return array
 	 */
 	public static function build_payload( $season, array $players, int $limit, array $scope, ?array $regular = null ): array {
-		$start    = SPLM_Player_Stats_Aggregator::season_start( $players );
-		$division = (int) $scope['division'];
-		$players  = self::in_division( $players, $division );
+		$start     = SPLM_Player_Stats_Aggregator::season_start( $players );
+		$ref_start = null === $regular ? $start : SPLM_Player_Stats_Aggregator::season_start( $regular );
+		$division  = (int) $scope['division'];
+		$players   = self::in_division( $players, $division );
 
 		// Team ages always use the regular-season set, whatever the playoff
 		// toggle says (same reasoning as the Range filter): toggling playoffs
 		// would change the known count by one for a playoff-only spare, letting
 		// a reader difference two averages to estimate one person's age.
-		$ages    = self::team_ages( null === $regular ? $players : self::in_division( $regular, $division ), $start );
+		// Its reference date comes from that same set, so an earlier playoff
+		// week cannot move anyone's birthday across the age boundary.
+		$age_set = null === $regular ? $players : self::in_division( $regular, $division );
+		$ages    = self::team_ages( $age_set, $ref_start );
 		$players = self::rebase_window( $players, (int) $scope['window_weeks'], $start );
 		$overall = SPLM_Leaders::rank( $players, SPLM_Leaders::STAT_KEYS, $limit );
 		$ppg     = SPLM_Leaders::rank_ppg( $players, $limit );

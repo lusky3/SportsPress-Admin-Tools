@@ -27,6 +27,7 @@ class SPLM_Player_Birthdates {
 			3 => array( '15/06/1995' ),
 			4 => array( '02/02/1980' ),
 			5 => array( '09/09/1992' ),
+			9 => array( '01/01/1960' ),
 		);
 		return array_intersect_key( $dobs, array_flip( $player_ids ) );
 	}
@@ -108,6 +109,23 @@ $po_payload = SPLM_Leaders_REST::build_payload( $season, $with_spare, 10, $po_sc
 assert_test( $payload['team_ages'] === $po_payload['team_ages'], 'team ages identical with include_playoffs on, given the regular-season set' );
 $po_default = SPLM_Leaders_REST::build_payload( $season, $with_spare, 10, $po_scope );
 assert_test( $po_default['team_ages'] !== $po_payload['team_ages'], 'without a regular-season set the board set is used (control)' );
+
+echo "\n--- team ages ignore a playoff-only earlier week ---\n\n";
+
+$early         = $players;
+$early[1]['weeks'] = array( '2025-08-25' => $early[1]['totals'] ) + $early[1]['weeks'];
+$early_off     = SPLM_Leaders_REST::build_payload( $season, $players, 10, $scope, $players );
+$early_on      = SPLM_Leaders_REST::build_payload( $season, $early, 10, $po_scope, $players );
+assert_test( '2025-09-08' === $early_on['team_ages']['as_of'], 'age reference is the regular-season start, not the earlier playoff week' );
+assert_test( $early_off['team_ages'] === $early_on['team_ages'], 'team ages identical with include_playoffs on/off when a playoff week is earlier' );
+
+echo "\n--- division-scoped league row hides hidden teams ---\n\n";
+
+$div_players = $players + array( 9 => fixture_player( 'Ian', 30, 5, 2, 0, 0 ) );
+$div_only_5  = SPLM_Leaders_REST::build_payload( $season, $div_players, 10, array_merge( $scope, array( 'division' => 5 ) ) );
+$div_league  = $div_only_5['team_ages']['league'];
+$team_10     = array_column( $div_only_5['team_ages']['teams'], null, 'team_id' )[10];
+assert_test( $team_10['average_age'] === $div_league['average_age'] && 5 === $div_league['known'] && 6 === $div_league['players'], 'division league row excludes a hidden team ages' );
 
 $empty = SPLM_Leaders_REST::build_payload( $season, array(), 10, $scope );
 assert_test( '{}' === json_encode( $empty['scope']['ppg_min_gp']['divisions'] ), 'empty divisions encode as a JSON object' );

@@ -2,8 +2,14 @@ import { useState, useEffect } from '@wordpress/element';
 import HelpLink from '../components/HelpLink';
 import { fetchLeaders, fetchPenaltyWatch, acknowledgePenalty } from '../lib/api';
 
-const STAT_LABELS = { p: 'Points', ppg: 'Points Per Game', g: 'Goals', a: 'Assists', pim: 'Penalty Minutes' };
-const STAT_ORDER = [ 'p', 'ppg', 'g', 'a', 'pim' ];
+const STAT_LABELS = new Map( [
+	[ 'p', 'Points' ],
+	[ 'ppg', 'Points Per Game' ],
+	[ 'g', 'Goals' ],
+	[ 'a', 'Assists' ],
+	[ 'pim', 'Penalty Minutes' ],
+] );
+const STAT_ORDER = [ ...STAT_LABELS.keys() ];
 const MIN_KNOWN_AGES = 5;
 
 function Board( { statKey, rows, minGp } ) {
@@ -11,7 +17,7 @@ function Board( { statKey, rows, minGp } ) {
 	const isPpg = statKey === 'ppg';
 	return (
 		<section className="splm-card">
-			<h3>{ STAT_LABELS[ statKey ] }</h3>
+			<h3>{ STAT_LABELS.get( statKey ) }</h3>
 			{ isPpg && minGp > 0 && <p className="splm-muted">Minimum { minGp } games played</p> }
 			<div className="splm-table-wrapper">
 				<table className="splm-table">
@@ -22,7 +28,7 @@ function Board( { statKey, rows, minGp } ) {
 							<th scope="col">Team</th>
 							<th scope="col">GP</th>
 							{ isPpg && <th scope="col">P</th> }
-							<th scope="col">{ isPpg ? 'PPG' : STAT_LABELS[ statKey ] }</th>
+							<th scope="col">{ isPpg ? 'PPG' : STAT_LABELS.get( statKey ) }</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -153,7 +159,9 @@ export default function Leaders( { season } ) {
 		: data?.overall;
 
 	const minGpScope = data?.scope?.ppg_min_gp;
-	const minGp = Number( ( division ? minGpScope?.divisions?.[ division ] : minGpScope?.overall ) || 0 );
+	const divisionMinGp = new Map( Object.entries( minGpScope?.divisions || {} ) );
+	const minGp = Number( ( division ? divisionMinGp.get( String( division ) ) : minGpScope?.overall ) || 0 );
+	const boards = new Map( Object.entries( active || {} ) );
 
 	return (
 		<div className="splm-leaders">
@@ -198,14 +206,14 @@ export default function Leaders( { season } ) {
 
 			{ loading && <div className="splm-loading">Loading leaders...</div> }
 
-			{ ! loading && active && STAT_ORDER.every( ( k ) => ! active[ k ]?.length ) && (
+			{ ! loading && active && STAT_ORDER.every( ( k ) => ! boards.get( k )?.length ) && (
 				<section className="splm-card">
 					<p className="splm-muted">No player statistics recorded for this selection yet. Leaders appear once game player-stats are entered.</p>
 				</section>
 			) }
 
 			{ ! loading && active && STAT_ORDER.map( ( k ) => (
-				<Board key={ k } statKey={ k } rows={ active[ k ] } minGp={ minGp } />
+				<Board key={ k } statKey={ k } rows={ boards.get( k ) } minGp={ minGp } />
 			) ) }
 
 			{ ! loading && <TeamAges teamAges={ data?.team_ages } division={ division } /> }

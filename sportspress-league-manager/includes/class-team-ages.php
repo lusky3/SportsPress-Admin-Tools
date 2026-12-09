@@ -3,7 +3,7 @@
  * Average team age from raw date-of-birth candidates.
  *
  * Pure: takes the aggregator's player set plus candidate DOB strings and
- * returns team and league averages. It never outputs a DOB or an individual
+ * returns team and league averages (the league average only counts teams whose own average is shown). It never outputs a DOB or an individual
  * age; averages are withheld until enough players on a team have a known age.
  *
  * @author Cody (lusky3)
@@ -100,11 +100,6 @@ class SPLM_Team_Ages {
 	 */
 	public static function summarise( array $players, array $dobs, string $ref ): array {
 		$teams  = array();
-		$league = array(
-			'sum'     => 0,
-			'known'   => 0,
-			'players' => 0,
-		);
 		foreach ( $players as $player_id => $player ) {
 			$team_id = (int) ( $player['team_id'] ?? 0 );
 			if ( $team_id <= 0 ) {
@@ -124,15 +119,41 @@ class SPLM_Team_Ages {
 				);
 			}
 			self::tally( $teams[ $team_id ], $age );
-			self::tally( $league, $age );
 		}
-		$rows = array_map( array( __CLASS__, 'finish' ), array_values( $teams ) );
+		$league = self::league_tally( $teams );
+		$rows   = array_map( array( __CLASS__, 'finish' ), array_values( $teams ) );
 		usort( $rows, array( __CLASS__, 'compare' ) );
 		return array(
 			'teams'  => $rows,
 			'league' => self::finish( $league ),
 			'as_of'  => $ref,
 		);
+	}
+
+	/**
+	 * League tally: ages only from teams whose own average is published.
+	 *
+	 * Counting a hidden team's ages would let a reader recover them by
+	 * subtracting the published teams from the league figure. Players still
+	 * counts everyone on a team.
+	 *
+	 * @param array $teams Team tallies keyed by team id.
+	 * @return array Tally with sum/known/players.
+	 */
+	private static function league_tally( array $teams ): array {
+		$league = array(
+			'sum'     => 0,
+			'known'   => 0,
+			'players' => 0,
+		);
+		foreach ( $teams as $team ) {
+			$league['players'] += $team['players'];
+			if ( $team['known'] >= self::MIN_KNOWN ) {
+				$league['known'] += $team['known'];
+				$league['sum']   += $team['sum'];
+			}
+		}
+		return $league;
 	}
 
 	/**

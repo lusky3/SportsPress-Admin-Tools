@@ -126,19 +126,46 @@ assert_test(
 );
 assert_test( 2 === $by['Alpha']['team_id'] && 5 === $by['Alpha']['division_id'] && 'Division 1' === $by['Alpha']['division'], 'ids and names carried over' );
 assert_test( 4 === count( $out['teams'] ), 'team 0 and team -1 skipped (no team_id <= 0 row)' );
-$league_exp = round( ( 5 * 30 + 5 * 40 + 4 * 45 + 3 * 30 + 2 * 41 ) / 19, 1 );
-assert_test( 19 === $out['league']['known'] && 20 === $out['league']['players'], 'league counts exclude team 0 and team -1' );
-assert_test( $league_exp === $out['league']['average_age'], 'league average over all known players (' . $league_exp . ')' );
+$league_exp = round( ( 5 * 30 + 5 * 40 + 3 * 30 + 2 * 41 ) / 15, 1 );
+assert_test( 15 === $out['league']['known'] && 20 === $out['league']['players'], 'league known counts published teams only; players excludes team 0 and team -1' );
+assert_test( $league_exp === $out['league']['average_age'], 'league average over published teams only (' . $league_exp . ')' );
 
 // Division filter input respected.
 $subset = array_filter( $players, fn( $p ) => 7 === $p['div_id'] );
 $sub    = SPLM_Team_Ages::summarise( $subset, $dobs, $ref );
 assert_test( array( 'Delta', 'Gamma' ) === array_column( $sub['teams'], 'team' ), 'subset yields only that division teams' );
-assert_test( 9 === $sub['league']['known'] && 9 === $sub['league']['players'], 'league row computed from the subset only' );
+assert_test( 5 === $sub['league']['known'] && 9 === $sub['league']['players'], 'league row computed from the subset only (Gamma hidden)' );
+
+// Privacy: the league row must not include players on teams whose own average is hidden.
+$priv_p = array();
+$priv_d = array();
+for ( $i = 0; $i < 5; $i++ ) {
+	$priv_p[ 100 + $i ] = tp( 'A' . $i, 41, 'PubA', 1, 'D' );
+	$priv_d[ 100 + $i ] = array( '1995-01-01' ); // 30.
+}
+$priv_p[200] = tp( 'Lone', 42, 'HiddenB', 1, 'D' );
+$priv_d[200] = array( '1980-01-01' ); // 45.
+$priv = SPLM_Team_Ages::summarise( $priv_p, $priv_d, $ref );
+assert_test( 30.0 === $priv['league']['average_age'] && 5 === $priv['league']['known'], 'league excludes a hidden team (30.0 over 5 known, not 32.5 over 6)' );
+assert_test( 6 === $priv['league']['players'], 'league players still counts every player with a team' );
+
+// Two published teams plus one hidden team.
+$priv_p2 = $priv_p;
+$priv_d2 = $priv_d;
+for ( $i = 0; $i < 5; $i++ ) {
+	$priv_p2[ 300 + $i ] = tp( 'C' . $i, 43, 'PubC', 1, 'D' );
+	$priv_d2[ 300 + $i ] = array( '1985-01-01' ); // 40.
+}
+$priv2 = SPLM_Team_Ages::summarise( $priv_p2, $priv_d2, $ref );
+assert_test( 35.0 === $priv2['league']['average_age'] && 10 === $priv2['league']['known'] && 11 === $priv2['league']['players'], 'league averages only the two published teams (35.0, 10 known, 11 players)' );
+
+// Only hidden teams -> null league average, known 0.
+$priv3 = SPLM_Team_Ages::summarise( array_slice( $priv_p, 0, 3, true ), $priv_d, $ref );
+assert_test( null === $priv3['league']['average_age'] && 0 === $priv3['league']['known'], 'no published team -> null league average and 0 known' );
 
 // Small league -> null league average.
 $few = SPLM_Team_Ages::summarise( array_slice( $players, 0, 3, true ), $dobs, $ref );
-assert_test( null === $few['league']['average_age'] && 3 === $few['league']['known'], 'league with <5 known -> null' );
+assert_test( null === $few['league']['average_age'] && 0 === $few['league']['known'], 'league with no published team -> null' );
 
 // Tie ordering by name; nulls by name.
 $tie = array();
