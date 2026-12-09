@@ -2,14 +2,17 @@ import { useState, useEffect } from '@wordpress/element';
 import HelpLink from '../components/HelpLink';
 import { fetchLeaders, fetchPenaltyWatch, acknowledgePenalty } from '../lib/api';
 
-const STAT_LABELS = { p: 'Points', g: 'Goals', a: 'Assists', pim: 'Penalty Minutes' };
-const STAT_ORDER = [ 'p', 'g', 'a', 'pim' ];
+const STAT_LABELS = { p: 'Points', ppg: 'Points Per Game', g: 'Goals', a: 'Assists', pim: 'Penalty Minutes' };
+const STAT_ORDER = [ 'p', 'ppg', 'g', 'a', 'pim' ];
+const MIN_KNOWN_AGES = 5;
 
-function Board( { statKey, rows } ) {
+function Board( { statKey, rows, minGp } ) {
 	if ( ! rows || rows.length === 0 ) return null;
+	const isPpg = statKey === 'ppg';
 	return (
 		<section className="splm-card">
 			<h3>{ STAT_LABELS[ statKey ] }</h3>
+			{ isPpg && minGp > 0 && <p className="splm-muted">Minimum { minGp } games played</p> }
 			<div className="splm-table-wrapper">
 				<table className="splm-table">
 					<thead>
@@ -18,7 +21,8 @@ function Board( { statKey, rows } ) {
 							<th scope="col">Player</th>
 							<th scope="col">Team</th>
 							<th scope="col">GP</th>
-							<th scope="col">{ STAT_LABELS[ statKey ] }</th>
+							{ isPpg && <th scope="col">P</th> }
+							<th scope="col">{ isPpg ? 'PPG' : STAT_LABELS[ statKey ] }</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -28,12 +32,62 @@ function Board( { statKey, rows } ) {
 								<td>{ row.player }</td>
 								<td>{ row.team }</td>
 								<td>{ row.gp }</td>
-								<td className="splm-table__pts">{ row.value }</td>
+								{ isPpg && <td>{ row.points }</td> }
+								<td className="splm-table__pts">{ isPpg ? Number( row.value ).toFixed( 2 ) : row.value }</td>
 							</tr>
 						) ) }
 					</tbody>
 				</table>
 			</div>
+		</section>
+	);
+}
+
+function formatAge( age ) {
+	return age === null || age === undefined ? '\u2014' : Number( age ).toFixed( 1 );
+}
+
+function TeamAges( { teamAges, division } ) {
+	const allTeams = teamAges?.teams;
+	if ( ! Array.isArray( allTeams ) || allTeams.length === 0 ) return null;
+	const teams = division ? allTeams.filter( ( t ) => t.division_id === division ) : allTeams;
+	const league = ! division ? teamAges.league : null;
+	const hasDash = teams.some( ( t ) => t.average_age === null || t.average_age === undefined );
+	return (
+		<section className="splm-card">
+			<h3>Average Team Age</h3>
+			<div className="splm-table-wrapper">
+				<table className="splm-table">
+					<thead>
+						<tr>
+							<th scope="col">Team</th>
+							<th scope="col">Division</th>
+							<th scope="col">Avg age</th>
+							<th scope="col">Players with known age</th>
+						</tr>
+					</thead>
+					<tbody>
+						{ teams.map( ( t ) => (
+							<tr key={ t.team_id }>
+								<td>{ t.team }</td>
+								<td>{ t.division }</td>
+								<td className="splm-table__pts">{ formatAge( t.average_age ) }</td>
+								<td>{ t.known } of { t.players }</td>
+							</tr>
+						) ) }
+						{ league && (
+							<tr>
+								<th scope="row">League</th>
+								<td />
+								<td className="splm-table__pts">{ formatAge( league.average_age ) }</td>
+								<td>{ league.known } of { league.players }</td>
+							</tr>
+						) }
+					</tbody>
+				</table>
+			</div>
+			<p className="splm-muted">Based on date of birth at registration. Not affected by the Range filter.</p>
+			{ hasDash && <p className="splm-muted">{ `\u2014 means fewer than ${ MIN_KNOWN_AGES } players on the team have a known age.` }</p> }
 		</section>
 	);
 }
@@ -98,6 +152,9 @@ export default function Leaders( { season } ) {
 		? divisions.find( ( d ) => d.id === division )?.leaders
 		: data?.overall;
 
+	const minGpScope = data?.scope?.ppg_min_gp;
+	const minGp = Number( ( division ? minGpScope?.divisions?.[ division ] : minGpScope?.overall ) || 0 );
+
 	return (
 		<div className="splm-leaders">
 			<h2>Leaders{ data ? ` — ${ data.season.name }` : '' } <HelpLink topic="leaders" /></h2>
@@ -148,7 +205,7 @@ export default function Leaders( { season } ) {
 			) }
 
 			{ ! loading && active && STAT_ORDER.map( ( k ) => (
-				<Board key={ k } statKey={ k } rows={ active[ k ] } />
+				<Board key={ k } statKey={ k } rows={ active[ k ] } minGp={ minGp } />
 			) ) }
 
 			{ canSeeWatch && watch.length > 0 && (

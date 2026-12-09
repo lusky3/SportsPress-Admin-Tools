@@ -5,7 +5,7 @@ Requires at least: 5.0
 Tested up to: 6.9
 Requires PHP: 8.1
 Requires Plugins: sportspress-admin-tools
-Stable tag: 1.9.0
+Stable tag: 1.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,6 +61,10 @@ Conveners can issue a suspension from the Notices page (Issue suspension) or fro
 * Discipline history starts empty. Suspensions issued before this feature are not backfilled.
 
 == Changelog ==
+
+= 1.10.0 =
+* New: the Leaders page has a Points Per Game board. A player needs at least half the games of the busiest player on that board to appear, and the minimum is shown under the board.
+* New: the Leaders page has an Average Team Age card, with a row for each team and one for the whole league. Age is worked out from the date of birth given at registration, as of the season's first game; a team with fewer than 5 known ages shows a dash.
 
 = 1.9.0 =
 * New: the League Manager menu in the WordPress sidebar now opens out into the dashboard's pages (Schedule, Scores, Standings, Rosters, Payments, Waitlist and the rest), each taking you straight to that page.

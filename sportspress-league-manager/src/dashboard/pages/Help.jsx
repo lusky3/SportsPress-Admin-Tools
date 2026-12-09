@@ -152,6 +152,8 @@ export default function Help( { helpTopic } ) {
 			<section id="help-leaders" className="splm-help-section">
 				<h3>Leaders</h3>
 				<p>Leaderboards for points, goals, assists and penalty minutes, built from the player stats entered on each game. <strong>Division</strong> narrows the boards to one division; <strong>Range</strong> switches between the full season and the last 4 or 8 weeks, so you can see who has been hot lately rather than who leads overall. <strong>Include playoff games</strong> folds playoff results into the totals.</p>
+				<p><strong>Points Per Game</strong> ranks players by points divided by games played. To keep a player with one lucky game from topping the list, a player needs at least half the games of the busiest player on that board to appear.</p>
+				<p><strong>Average Team Age</strong> is the average age of a team’s players on the date of the season’s first game, worked out from the date of birth given at registration. Only players whose player record is linked to an account are counted, so the table shows how many ages are known for each team. A team with fewer than 5 known ages shows — instead of a number.</p>
 				<img className="splm-help-screenshot" src={ imgLeaders } alt="Leaders page showing Points and Goals leaderboard tables with division and range filters above" />
 				<h4>Penalty Watch</h4>
 				<p>Below the boards, managers see every player who has passed a penalty threshold — either a season total or a total inside the recent rolling window. Thresholds and the window length are set by an administrator in League Manager settings.</p>
