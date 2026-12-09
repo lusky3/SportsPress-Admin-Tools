@@ -29,6 +29,7 @@ class SPLM_Player_Birthdates {
 		}
 
 		update_meta_cache( 'post', $ids );
+		_prime_post_caches( $ids, false, false );
 		$users = self::linked_users( $ids );
 		$uids  = array_values( array_unique( $users ) );
 		if ( $uids ) {
@@ -111,7 +112,7 @@ class SPLM_Player_Birthdates {
 		if ( self::uses_hpos() ) {
 			return (array) $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT o.customer_id AS user_id, m.meta_value AS dob FROM {$wpdb->prefix}wc_orders o INNER JOIN {$wpdb->prefix}wc_orders_meta m ON m.order_id = o.id AND m.meta_key = 'arl_dob' AND m.meta_value <> '' WHERE FIND_IN_SET( o.customer_id, %s ) ORDER BY o.id DESC",
+					"SELECT o.customer_id AS user_id, m.meta_value AS dob FROM {$wpdb->prefix}wc_orders o INNER JOIN {$wpdb->prefix}wc_orders_meta m ON m.order_id = o.id AND m.meta_key = 'arl_dob' AND m.meta_value <> '' WHERE o.type IN ( 'shop_order', 'shop_subscription' ) AND o.status NOT IN ( 'trash', 'auto-draft', 'draft' ) AND FIND_IN_SET( o.customer_id, %s ) ORDER BY o.id DESC",
 					$id_list
 				)
 			);
@@ -119,7 +120,7 @@ class SPLM_Player_Birthdates {
 
 		return (array) $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT c.meta_value AS user_id, d.meta_value AS dob FROM {$wpdb->postmeta} c INNER JOIN {$wpdb->postmeta} d ON d.post_id = c.post_id AND d.meta_key = 'arl_dob' AND d.meta_value <> '' WHERE c.meta_key = '_customer_user' AND FIND_IN_SET( c.meta_value, %s ) ORDER BY c.post_id DESC",
+				"SELECT c.meta_value AS user_id, d.meta_value AS dob FROM {$wpdb->postmeta} c INNER JOIN {$wpdb->posts} p ON p.ID = c.post_id AND p.post_type IN ( 'shop_order', 'shop_subscription' ) AND p.post_status NOT IN ( 'trash', 'auto-draft', 'draft' ) INNER JOIN {$wpdb->postmeta} d ON d.post_id = c.post_id AND d.meta_key = 'arl_dob' AND d.meta_value <> '' WHERE c.meta_key = '_customer_user' AND FIND_IN_SET( c.meta_value, %s ) ORDER BY c.post_id DESC",
 				$id_list
 			)
 		);

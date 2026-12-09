@@ -23,6 +23,9 @@ function get_user_meta( $id, $key, $single = false ) {
 function get_post_field( $field, $id ) {
 	return $GLOBALS['t_post_date'][ $id ] ?? '';
 }
+function _prime_post_caches( $ids ) {
+	$GLOBALS['t_primed'][] = array( 'posts', $ids );
+}
 function update_meta_cache( $type, $ids ) {
 	$GLOBALS['t_primed'][] = array( $type, $ids );
 }
@@ -30,6 +33,7 @@ function update_meta_cache( $type, $ids ) {
 class Fake_Wpdb {
 	public $prefix   = 'wp_';
 	public $postmeta = 'wp_postmeta';
+	public $posts    = 'wp_posts';
 	public $prepared = array();
 	public $ran      = array();
 	public function prepare( $sql, ...$args ) {
@@ -112,6 +116,10 @@ assert_test( false !== strpos( $GLOBALS['wpdb']->prepared[0][0], 'wp_postmeta' )
 assert_test( array( '10,20' ) === $GLOBALS['wpdb']->prepared[0][1], 'user ids bound as one value, not interpolated' );
 assert_test( 1 === substr_count( $GLOBALS['wpdb']->prepared[0][0], '%s' ) && false === strpos( $GLOBALS['wpdb']->prepared[0][0], '10' ), 'SQL holds a placeholder, never the ids' );
 
+assert_test( in_array( array( 'posts', array( 1, 2, 3 ) ), $GLOBALS['t_primed'], true ), 'posts primed for the whole batch' );
+$q = $GLOBALS['wpdb']->prepared[0][0];
+assert_test( false !== strpos( $q, "p.post_type IN ( 'shop_order', 'shop_subscription' )" ) && false !== strpos( $q, "p.post_status NOT IN ( 'trash', 'auto-draft', 'draft' )" ), 'postmeta path filters order type and excludes trashed/draft' );
+
 // Query count is independent of player count.
 reset_wpdb();
 $many = array();
@@ -136,6 +144,7 @@ $out               = SPLM_Player_Birthdates::candidates( array( 1, 2 ) );
 $sql               = $GLOBALS['wpdb']->prepared[0][0] ?? '';
 assert_test( false !== strpos( $sql, 'wp_wc_orders' ) && false !== strpos( $sql, 'wp_wc_orders_meta' ), 'HPOS path queries wc_orders / wc_orders_meta' );
 assert_test( false === strpos( $sql, 'wp_postmeta' ) && 1 === count( $GLOBALS['wpdb']->ran ), 'HPOS path does not also query postmeta' );
+assert_test( false !== strpos( $sql, "o.type IN ( 'shop_order', 'shop_subscription' )" ) && false !== strpos( $sql, "o.status NOT IN ( 'trash', 'auto-draft', 'draft' )" ), 'HPOS path filters order type and excludes trashed/draft' );
 assert_test( array( '09/09/1989', '1991-02-02 00:00:00' ) === $out[2], 'HPOS order dob in D1 order' );
 
 echo "\n=== Results ===\n\n";
