@@ -4,7 +4,7 @@ Tags: sportspress, automation, sports
 Requires at least: 5.0
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,6 +34,9 @@ Each child plugin registers with this parent and loads only when its module is e
 2. Activate the plugin through the 'Plugins' screen in WordPress
 
 == Changelog ==
+
+= 1.3.1 =
+* Documentation: README and readme corrected against the current code (the child-plugin list now includes Score Sheets, Player App and FreeScout Bridge).
 
 = 1.3.0 =
 * Change: the FreeScout bridge moved into its own plugin, SportsPress FreeScout Bridge. Install and activate it BEFORE updating to this version: it stays dormant until then, so the bridge keeps working with no gap. The REST routes, options, outbox table, cron jobs and filters are unchanged; nothing needs to be reconfigured.
