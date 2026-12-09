@@ -208,6 +208,8 @@ export default function Leaders( { season } ) {
 				<Board key={ k } statKey={ k } rows={ active[ k ] } minGp={ minGp } />
 			) ) }
 
+			{ ! loading && <TeamAges teamAges={ data?.team_ages } division={ division } /> }
+
 			{ canSeeWatch && watch.length > 0 && (
 				<section className="splm-card">
 					<h3>Penalty Watch</h3>
