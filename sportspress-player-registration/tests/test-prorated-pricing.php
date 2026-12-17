@@ -69,6 +69,11 @@ if ( ! function_exists( 'get_post_type' ) ) {
 		return $GLOBALS['pp_test_post_type'][ $id ] ?? false;
 	}
 }
+if ( ! function_exists( '__' ) ) {
+	function __( $t, $d = '' ) {
+		return $t;
+	}
+}
 if ( ! function_exists( 'add_settings_error' ) ) {
 	function add_settings_error( $setting, $code, $message, $type = 'error' ) {
 		$GLOBALS['pp_test_errors'][] = array( $code, $message, $type );
@@ -532,6 +537,25 @@ $out = SPPR_Proration_Calendar::sanitize( array(
 ) );
 $msgs = implode( ' ', array_column( $GLOBALS['pp_test_errors'], 1 ) );
 pp_assert( isset( $out['S5002'] ) && '2026-11-29' === $out['S5002']['last'] && false === strpos( $msgs, 'more than once' ), 'later valid row accepted after a rejected first row, no duplicate error' );
+
+echo "\n=== PR review round 3 ===\n\n";
+$GLOBALS['pp_test_calendars'] = array(
+	'S6001' => array( 'first' => '2026-11-01', 'last' => '2026-11-29', 'skip' => array() ),
+	'S6002' => array( 'first' => '2026-12-01', 'last' => '2026-12-29', 'skip' => array() ),
+);
+$GLOBALS['pp_test_errors'] = array();
+$out = SPPR_Proration_Calendar::sanitize( array(
+	array( 'season' => 'S6002', 'original' => 'S6002', 'first' => '2026-12-01', 'last' => '2026-12-29', 'skip' => '' ),
+	array( 'season' => 'S6002', 'original' => 'S6001', 'first' => '2026-11-01', 'last' => '2026-11-29', 'skip' => '' ),
+) );
+pp_assert( isset( $out['S6001'] ) && isset( $out['S6002'] ) && '2026-12-29' === $out['S6002']['last'], 'row renamed onto another row\'s code keeps its own saved calendar' );
+pp_assert( 1 === count( $GLOBALS['pp_test_errors'] ), 'and reports the duplicate once' );
+
+$n = SPPR_Proration_Calendar::normalize( array(
+	array( 'season' => 'S7001', 'first' => '2026-11-01', 'last' => '2026-11-29', 'skip' => '' ),
+	array( 'season' => 'S7001', 'first' => '2026-12-01', 'last' => '2026-12-29', 'skip' => '' ),
+) );
+pp_assert( '2026-11-29' === $n['S7001']['last'], 'normalize: first row wins for a duplicate season code' );
 
 echo "\n=== Results ===\nPassed: $passed\nFailed: $failed\n";
 exit( $failed === 0 ? 0 : 1 );

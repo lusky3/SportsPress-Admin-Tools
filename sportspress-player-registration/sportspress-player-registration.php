@@ -150,8 +150,10 @@ class SportsPress_Player_Registration {
 		require_once SPPR_PLUGIN_PATH . 'includes/class-proration-cache.php';
 		require_once SPPR_PLUGIN_PATH . 'includes/class-prorated-pricing.php';
 		$this->prorated_pricing = new SPPR_Prorated_Pricing();
-		require_once SPPR_PLUGIN_PATH . 'includes/class-prorated-pricing-admin.php';
-		$this->prorated_pricing_admin = new SPPR_Prorated_Pricing_Admin( $this->prorated_pricing );
+		if ( is_admin() ) {
+			require_once SPPR_PLUGIN_PATH . 'includes/class-prorated-pricing-admin.php';
+			$this->prorated_pricing_admin = new SPPR_Prorated_Pricing_Admin( $this->prorated_pricing );
+		}
 	}
 
 	private function load_functionality() {

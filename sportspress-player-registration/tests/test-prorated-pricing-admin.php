@@ -16,6 +16,7 @@ $GLOBALS['pa_option']   = array();
 
 function add_action( $hook, $cb ) { $GLOBALS['pa_actions'][ $hook ] = $cb; }
 function add_filter( ...$args ) {}
+function __( $t, $d = '' ) { return $t; }
 function esc_html__( $t ) { return htmlspecialchars( $t ); }
 function esc_html_e( $t ) { echo htmlspecialchars( $t ); }
 function esc_html( $t ) { return htmlspecialchars( (string) $t ); }
@@ -99,7 +100,9 @@ foreach ( array( 'first', 'last', 'skip' ) as $f ) {
 $GLOBALS['pa_option'] = array( 'W2026-27' => array( 'first' => '"><script>', 'last' => '', 'skip' => array() ) );
 ob_start();
 $admin->add_admin_content();
-pa_assert( false === strpos( ob_get_clean(), '"><script>' ), 'values are escaped' );
+$out = ob_get_clean();
+pa_assert( false === strpos( $out, '"><script>' ), 'values are escaped' );
+pa_assert( 1 === preg_match( '/<input[^>]*name="sppr_proration_calendars\[0\]\[first\]"[^>]*value="&quot;&gt;&lt;script&gt;"/', $out ), 'the first-night input is rendered with the escaped payload' );
 
 echo "\n=== Results ===\nPassed: $passed\nFailed: $failed\n";
 exit( $failed === 0 ? 0 : 1 );

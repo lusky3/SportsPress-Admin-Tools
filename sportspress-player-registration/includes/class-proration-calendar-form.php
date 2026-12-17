@@ -35,11 +35,9 @@ class SPPR_Proration_Calendar_Form {
 			if ( '' === $code ) {
 				continue; // A blank season code is the explicit way to delete a row.
 			}
-			if ( isset( $clean[ $code ] ) ) {
-				self::report( "Season $code appears more than once; the first row was kept." );
-				continue;
-			}
-			$result = self::resolve( $code, $row );
+			$result = isset( $clean[ $code ] )
+				? __( 'the season code appears more than once; the first row was kept.', 'sportspress-player-registration' )
+				: self::resolve( $code, $row );
 			if ( is_string( $result ) ) {
 				$failures[] = array( $code, trim( (string) ( $row['original'] ?? '' ) ), $result );
 			} else {
@@ -61,12 +59,15 @@ class SPPR_Proration_Calendar_Form {
 	private static function keep_saved( array $clean, array $failures, array $stored ) {
 		foreach ( $failures as list( $code, $original, $problem ) ) {
 			$key = '' !== $original ? $original : $code;
-			if ( isset( $stored[ $key ] ) && ! isset( $clean[ $key ] ) ) {
+			$kept = isset( $stored[ $key ] ) && ! isset( $clean[ $key ] );
+			if ( $kept ) {
 				$clean[ $key ] = $stored[ $key ];
-				self::report( "Season $code: $problem The saved calendar for $key was kept." );
-			} else {
-				self::report( "Season $code: $problem The row was not saved." );
 			}
+			/* translators: 1: season code, 2: what is wrong, 3: season code whose saved calendar was kept. */
+			$kept_msg = __( 'Season %1$s: %2$s The saved calendar for %3$s was kept.', 'sportspress-player-registration' );
+			/* translators: 1: season code, 2: what is wrong. */
+			$lost_msg = __( 'Season %1$s: %2$s The row was not saved.', 'sportspress-player-registration' );
+			self::report( $kept ? sprintf( $kept_msg, $code, $problem, $key ) : sprintf( $lost_msg, $code, $problem ) );
 		}
 		ksort( $clean );
 		return $clean;
@@ -92,7 +93,7 @@ class SPPR_Proration_Calendar_Form {
 	 */
 	private static function resolve( $code, array $row ) {
 		if ( 1 !== preg_match( SPPR_Proration_Calendar::CODE_PATTERN, $code ) ) {
-			return 'the season code is not valid (expected like W2026-27 or S2027).';
+			return __( 'the season code is not valid (expected like W2026-27 or S2027).', 'sportspress-player-registration' );
 		}
 		$problem = self::row_problem( $row );
 		return '' !== $problem ? $problem : self::checked_skip( $code, $row );
@@ -106,13 +107,13 @@ class SPPR_Proration_Calendar_Form {
 		$first = SPPR_Proration_Calendar::valid_date( $row['first'] ?? '' );
 		$last  = SPPR_Proration_Calendar::valid_date( $row['last'] ?? '' );
 		if ( null === $first || null === $last ) {
-			return 'the first and last game nights must both be valid dates.';
+			return __( 'the first and last game nights must both be valid dates.', 'sportspress-player-registration' );
 		}
 		if ( $last < $first ) {
-			return 'the last game night is before the first.';
+			return __( 'the last game night is before the first.', 'sportspress-player-registration' );
 		}
 		if ( null === SPPR_Proration_Calendar::clean_row( $row ) ) {
-			return 'the season spans more than two years.';
+			return __( 'the season spans more than two years.', 'sportspress-player-registration' );
 		}
 		return '';
 	}
@@ -131,10 +132,12 @@ class SPPR_Proration_Calendar_Form {
 		$bad      = array_diff( $tokens, $cal['skip'] );
 		$off_grid = array_diff( $cal['skip'], $grid );
 		if ( array() !== $bad ) {
-			self::report( "Season $code: skipped nights ignored because they are not valid YYYY-MM-DD dates: " . implode( ', ', $bad ) . '.' );
+			/* translators: 1: season code, 2: comma-separated dates. */
+			self::report( sprintf( __( 'Season %1$s: skipped nights ignored because they are not valid YYYY-MM-DD dates: %2$s.', 'sportspress-player-registration' ), $code, implode( ', ', $bad ) ) );
 		}
 		if ( array() !== $off_grid ) {
-			self::report( "Season $code: skipped nights ignored because they are not on a game night (weekly from the first night): " . implode( ', ', $off_grid ) . '.' );
+			/* translators: 1: season code, 2: comma-separated dates. */
+			self::report( sprintf( __( 'Season %1$s: skipped nights ignored because they are not on a game night (weekly from the first night): %2$s.', 'sportspress-player-registration' ), $code, implode( ', ', $off_grid ) ) );
 		}
 		$cal['skip'] = array_values( array_intersect( $cal['skip'], $grid ) );
 		return $cal;

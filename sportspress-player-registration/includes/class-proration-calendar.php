@@ -60,7 +60,7 @@ class SPPR_Proration_Calendar {
 			}
 			$code = trim( (string) ( $row['season'] ?? $key ) );
 			$cal  = self::clean_row( $row );
-			if ( null !== $cal && 1 === preg_match( self::CODE_PATTERN, $code ) ) {
+			if ( null !== $cal && ! isset( $clean[ $code ] ) && 1 === preg_match( self::CODE_PATTERN, $code ) ) {
 				$clean[ $code ] = $cal;
 			}
 		}
