@@ -492,8 +492,46 @@ pp_assert( $v !== SPPR_Proration_Cache::version(), 'sp_event post bumps' );
 $v = SPPR_Proration_Cache::version();
 SPPR_Proration_Cache::bump_for_terms( 1, array(), array(), 'category' );
 pp_assert( $v === SPPR_Proration_Cache::version(), 'other taxonomy does not bump' );
-SPPR_Proration_Cache::bump_for_terms( 1, array(), array(), 'sp_season' );
-pp_assert( $v !== SPPR_Proration_Cache::version(), 'sp_season terms bump' );
+$GLOBALS['pp_test_post_type'][88] = 'sp_player';
+SPPR_Proration_Cache::bump_for_terms( 88, array(), array(), 'sp_season' );
+pp_assert( $v === SPPR_Proration_Cache::version(), 'sp_season terms on a non-event object do not bump' );
+SPPR_Proration_Cache::bump_for_terms( 77, array(), array(), 'sp_season' );
+pp_assert( $v !== SPPR_Proration_Cache::version(), 'sp_season terms on an sp_event bump' );
+pp_assert( ! empty( $GLOBALS['pp_test_actions']['delete_sp_season'] ), 'bump hook registered: delete_sp_season' );
+$v = SPPR_Proration_Cache::version();
+call_user_func( $GLOBALS['pp_test_actions']['delete_sp_season'][0] );
+pp_assert( $v !== SPPR_Proration_Cache::version(), 'deleting a season term bumps' );
+
+echo "\n=== PR review round 2 ===\n\n";
+// Rename to an invalid code keeps the calendar stored under the original.
+$GLOBALS['pp_test_calendars'] = array( 'S5001' => array( 'first' => '2026-11-01', 'last' => '2026-11-29', 'skip' => array() ) );
+$GLOBALS['pp_test_errors']    = array();
+$out = SPPR_Proration_Calendar::sanitize( array( array( 'season' => 'oops', 'original' => 'S5001', 'first' => '2026-11-01', 'last' => '2026-11-29', 'skip' => '' ) ) );
+pp_assert( isset( $out['S5001'] ) && ! isset( $out['oops'] ), 'invalid renamed code keeps the saved calendar under its original code' );
+pp_assert( 1 === count( $GLOBALS['pp_test_errors'] ) && false !== strpos( $GLOBALS['pp_test_errors'][0][1], 'The saved calendar for S5001 was kept.' ), 'error says which saved calendar was kept' );
+
+// Cleared code still deletes, no error.
+$GLOBALS['pp_test_errors'] = array();
+$out = SPPR_Proration_Calendar::sanitize( array( array( 'season' => '', 'original' => 'S5001', 'first' => '2026-11-01', 'last' => '2026-11-29', 'skip' => '' ) ) );
+pp_assert( array() === $out && array() === $GLOBALS['pp_test_errors'], 'cleared code deletes with no error even with an original' );
+
+// Original claimed by another valid row is not resurrected.
+$GLOBALS['pp_test_errors'] = array();
+$out = SPPR_Proration_Calendar::sanitize( array(
+	array( 'season' => 'oops', 'original' => 'S5001', 'first' => 'x', 'last' => 'y', 'skip' => '' ),
+	array( 'season' => 'S5001', 'original' => '', 'first' => '2026-12-01', 'last' => '2026-12-29', 'skip' => '' ),
+) );
+pp_assert( '2026-12-29' === $out['S5001']['last'] && ! isset( $out['oops'] ), 'an original claimed by a valid row takes the valid row' );
+
+// A rejected first row does not make the later duplicate "a duplicate".
+$GLOBALS['pp_test_calendars'] = array();
+$GLOBALS['pp_test_errors']    = array();
+$out = SPPR_Proration_Calendar::sanitize( array(
+	array( 'season' => 'S5002', 'first' => '2026-12-01', 'last' => '2026-11-01', 'skip' => '' ),
+	array( 'season' => 'S5002', 'first' => '2026-11-01', 'last' => '2026-11-29', 'skip' => '' ),
+) );
+$msgs = implode( ' ', array_column( $GLOBALS['pp_test_errors'], 1 ) );
+pp_assert( isset( $out['S5002'] ) && '2026-11-29' === $out['S5002']['last'] && false === strpos( $msgs, 'more than once' ), 'later valid row accepted after a rejected first row, no duplicate error' );
 
 echo "\n=== Results ===\nPassed: $passed\nFailed: $failed\n";
 exit( $failed === 0 ? 0 : 1 );

@@ -28,21 +28,44 @@ class SPPR_Proration_Calendar_Form {
 		}
 		$stored      = SPPR_Proration_Calendar::normalize( get_option( SPPR_Proration_Calendar::OPTION, array() ) );
 		$clean       = array();
-		$seen        = array();
+		$failures    = array();
 		self::$count = 0;
 		foreach ( $value as $row ) {
 			$code = is_array( $row ) ? trim( (string) ( $row['season'] ?? '' ) ) : '';
 			if ( '' === $code ) {
 				continue; // A blank season code is the explicit way to delete a row.
 			}
-			if ( isset( $seen[ $code ] ) ) {
+			if ( isset( $clean[ $code ] ) ) {
 				self::report( "Season $code appears more than once; the first row was kept." );
 				continue;
 			}
-			$seen[ $code ] = true;
-			$cal           = self::resolve( $code, $row, $stored );
-			if ( null !== $cal ) {
-				$clean[ $code ] = $cal;
+			$result = self::resolve( $code, $row );
+			if ( is_string( $result ) ) {
+				$failures[] = array( $code, trim( (string) ( $row['original'] ?? '' ) ), $result );
+			} else {
+				$clean[ $code ] = $result;
+			}
+		}
+		return self::keep_saved( $clean, $failures, $stored );
+	}
+
+	/**
+	 * Reports each rejected row and, where its saved calendar is not claimed by
+	 * an accepted row, keeps that saved calendar instead of erasing it.
+	 *
+	 * @param array $clean    Accepted calendars by code.
+	 * @param array $failures Rejected rows as array( code, original code, problem ).
+	 * @param array $stored   Normalized stored calendars.
+	 * @return array Clean calendars keyed by season code, sorted by code.
+	 */
+	private static function keep_saved( array $clean, array $failures, array $stored ) {
+		foreach ( $failures as list( $code, $original, $problem ) ) {
+			$key = '' !== $original ? $original : $code;
+			if ( isset( $stored[ $key ] ) && ! isset( $clean[ $key ] ) ) {
+				$clean[ $key ] = $stored[ $key ];
+				self::report( "Season $code: $problem The saved calendar for $key was kept." );
+			} else {
+				self::report( "Season $code: $problem The row was not saved." );
 			}
 		}
 		ksort( $clean );
@@ -63,23 +86,16 @@ class SPPR_Proration_Calendar_Form {
 	}
 
 	/**
-	 * @param string $code   Season code.
-	 * @param array  $row    Submitted row.
-	 * @param array  $stored Normalized stored calendars.
-	 * @return array|null Calendar to store for the code, or null for none.
+	 * @param string $code Season code.
+	 * @param array  $row  Submitted row.
+	 * @return array|string Calendar to store, or the problem when the row is rejected.
 	 */
-	private static function resolve( $code, array $row, array $stored ) {
+	private static function resolve( $code, array $row ) {
 		if ( 1 !== preg_match( SPPR_Proration_Calendar::CODE_PATTERN, $code ) ) {
-			self::report( "Season code $code is not valid (expected like W2026-27 or S2027); the row was not saved." );
-			return null;
+			return 'the season code is not valid (expected like W2026-27 or S2027).';
 		}
 		$problem = self::row_problem( $row );
-		if ( '' !== $problem ) {
-			$outcome = isset( $stored[ $code ] ) ? 'The saved calendar was kept.' : 'The row was not saved.';
-			self::report( "Season $code: $problem $outcome" );
-			return $stored[ $code ] ?? null;
-		}
-		return self::checked_skip( $code, $row );
+		return '' !== $problem ? $problem : self::checked_skip( $code, $row );
 	}
 
 	/**

@@ -107,7 +107,10 @@ class SPPR_Prorated_Pricing_Admin {
 		$skip = isset( $row['skip'] ) && is_array( $row['skip'] ) ? implode( "\n", $row['skip'] ) : '';
 		?>
 		<tr>
-			<td><label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>_season"><?php echo esc_html( sprintf( 'Season code, row %d', $index + 1 ) ); ?></label>
+			<td><?php if ( '' !== $code ) : ?>
+				<input type="hidden" name="<?php echo esc_attr( $name ); ?>[original]" value="<?php echo esc_attr( $code ); ?>" />
+				<?php endif; ?>
+				<label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>_season"><?php echo esc_html( sprintf( 'Season code, row %d', $index + 1 ) ); ?></label>
 				<input type="text" id="<?php echo esc_attr( $id ); ?>_season" name="<?php echo esc_attr( $name ); ?>[season]" value="<?php echo esc_attr( $code ); ?>" size="10" placeholder="W2026-27" /></td>
 			<td><label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>_first"><?php echo esc_html( sprintf( 'First game night, row %d', $index + 1 ) ); ?></label>
 				<input type="date" id="<?php echo esc_attr( $id ); ?>_first" name="<?php echo esc_attr( $name ); ?>[first]" value="<?php echo esc_attr( $row['first'] ?? '' ); ?>" /></td>
@@ -126,7 +129,7 @@ class SPPR_Prorated_Pricing_Admin {
 		}
 		echo '<h3>' . esc_html__( 'Current pricing source', 'sportspress-player-registration' ) . '</h3>';
 		echo '<table class="widefat striped" style="max-width:900px;"><thead><tr>';
-		foreach ( array( 'Season', 'Using', 'Game nights', 'Remaining', 'Price today' ) as $label ) {
+		foreach ( array( 'Season', 'Using', 'Game nights', 'Remaining', 'Price today (% of regular)' ) as $label ) {
 			echo '<th>' . esc_html( $label ) . '</th>';
 		}
 		echo '</tr></thead><tbody>';

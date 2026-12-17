@@ -24,6 +24,7 @@ class SPPR_Proration_Cache {
 		add_action( 'trashed_post', array( __CLASS__, 'bump_for_post' ) );
 		add_action( 'untrashed_post', array( __CLASS__, 'bump_for_post' ) );
 		add_action( 'set_object_terms', array( __CLASS__, 'bump_for_terms' ), 10, 4 );
+		add_action( 'delete_sp_season', array( __CLASS__, 'bump' ) );
 	}
 
 	/** @return string Current schedule version ('0' before any change). */
@@ -45,13 +46,14 @@ class SPPR_Proration_Cache {
 	}
 
 	/**
-	 * @param int    $object_id Object whose terms changed (unused).
-	 * @param array  $terms     Terms (unused).
-	 * @param array  $tt_ids    Term taxonomy ids (unused).
-	 * @param string $taxonomy  Taxonomy that changed.
+	 * set_object_terms callback: (object_id, terms, tt_ids, taxonomy, ...).
+	 * Only the object and the taxonomy matter, so the taxonomy is read with
+	 * func_get_arg() rather than declaring parameters this method ignores.
+	 *
+	 * @param int $object_id Object whose terms changed.
 	 */
-	public static function bump_for_terms( $object_id, $terms, $tt_ids, $taxonomy ) {
-		if ( 'sp_season' === $taxonomy ) {
+	public static function bump_for_terms( $object_id ) {
+		if ( 'sp_season' === func_get_arg( 3 ) && 'sp_event' === get_post_type( $object_id ) ) {
 			self::bump();
 		}
 	}

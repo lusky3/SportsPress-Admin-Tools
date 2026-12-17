@@ -87,6 +87,8 @@ pa_assert( false !== strpos( $html, 'name="sppr_proration_calendars[0][season]" 
 pa_assert( false !== strpos( $html, 'sppr_proration_calendars[2][season]" value=""' ), 'two blank rows follow the saved row' );
 pa_assert( false !== strpos( $html, 'type="date"' ), 'date inputs' );
 pa_assert( false !== strpos( $html, "2026-12-27\n2027-01-03" ), 'skip dates one per line' );
+pa_assert( false !== strpos( $html, 'Price today (% of regular)' ), 'price column header says it is a percentage' );
+pa_assert( false !== strpos( $html, 'name="sppr_proration_calendars[0][original]" value="W2026-27"' ), 'saved row carries a hidden original code' );
 pa_assert( false !== strpos( $html, 'Current pricing source' ) && false !== strpos( $html, '<td>calendar</td>' ), 'preview row rendered from describe_season' );
 
 pa_assert( 1 === preg_match( '/<label[^>]*screen-reader-text[^>]*for="sppr_cal_0_season"/', $html ) && false !== strpos( $html, 'id="sppr_cal_0_season"' ), 'season input has an associated label' );
