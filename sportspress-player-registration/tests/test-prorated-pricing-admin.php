@@ -48,8 +48,11 @@ class PA_Pricing extends SPPR_Prorated_Pricing {
 	public function __construct() {}
 }
 
+// The setting (and so its sanitize callback) must be registered on every
+// request, not only on the admin settings page: a CLI or script write must
+// still be cleaned, or get() cannot read the stored rows.
 $admin = new SPPR_Prorated_Pricing_Admin( new PA_Pricing() );
-foreach ( array( 'spat_admin_init_settings', 'spat_admin_page_tabs', 'spat_admin_page_content' ) as $hook ) {
+foreach ( array( 'init', 'spat_admin_page_tabs', 'spat_admin_page_content' ) as $hook ) {
 	pa_assert( isset( $GLOBALS['pa_actions'][ $hook ] ), "hooks $hook" );
 }
 

@@ -29,7 +29,10 @@ class SPPR_Prorated_Pricing_Admin {
 	 */
 	public function __construct( SPPR_Prorated_Pricing $pricing ) {
 		$this->pricing = $pricing;
-		add_action( 'spat_admin_init_settings', array( $this, 'register_settings' ) );
+		// On init, not spat_admin_init_settings: the sanitize callback must also run
+		// for writes outside the settings page (WP-CLI, scripts), or the price
+		// code would read rows it cannot parse and silently stay at full price.
+		add_action( 'init', array( $this, 'register_settings' ) );
 		add_action( 'spat_admin_page_tabs', array( $this, 'add_admin_tab' ) );
 		add_action( 'spat_admin_page_content', array( $this, 'add_admin_content' ) );
 	}
