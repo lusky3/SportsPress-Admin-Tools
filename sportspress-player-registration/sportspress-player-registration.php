@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SportsPress Player Registration (Child Plugin)
  * Description: Child plugin for SportsPress Admin Tools - Player Registration module
- * Version: 1.4.1
+ * Version: 1.5.0
  * Author: Cody (lusky3)
  * Text Domain: sportspress-player-registration
  * License: GPL v2 or later
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 define( 'SPPR_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'SPPR_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
-define( 'SPPR_VERSION', '1.4.1' );
+define( 'SPPR_VERSION', '1.5.0' );
 
 // Native WordPress updates, served from this repository's releases.
 //
@@ -143,8 +143,11 @@ class SportsPress_Player_Registration {
 			add_action( 'admin_notices', array( $this, 'woocommerce_missing_notice' ) );
 			return;
 		}
+		require_once SPPR_PLUGIN_PATH . 'includes/class-proration-calendar.php';
 		require_once SPPR_PLUGIN_PATH . 'includes/class-prorated-pricing.php';
 		$this->prorated_pricing = new SPPR_Prorated_Pricing();
+		require_once SPPR_PLUGIN_PATH . 'includes/class-prorated-pricing-admin.php';
+		new SPPR_Prorated_Pricing_Admin( $this->prorated_pricing );
 	}
 
 	private function load_functionality() {

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **[player-registration]** Late-registration pricing can now count down from a game-night calendar you enter (first night, last night, skipped holiday weeks) under a new "Late Registration Pricing" tab, so the price drops before the SportsPress schedule is uploaded; the real schedule takes over once it reaches the last game night.
+
 ## [1.13.0] - 2026-12-09
 
 ### Fixed

@@ -12,6 +12,9 @@
  */
 
 define( 'ABSPATH', dirname( __FILE__ ) . '/' );
+if ( ! defined( 'DAY_IN_SECONDS' ) ) {
+	define( 'DAY_IN_SECONDS', 86400 );
+}
 if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
 	define( 'HOUR_IN_SECONDS', 3600 );
 }
@@ -27,9 +30,16 @@ $GLOBALS['pp_test_titles']       = array(); // product_id => title
 $GLOBALS['pp_test_season_terms'] = array(); // season code => term_id
 $GLOBALS['pp_test_event_dates']  = array(); // term_id => array( 'Y-m-d', ... )
 $GLOBALS['pp_test_transients']   = array();
+$GLOBALS['pp_test_calendars']    = array(); // option value for sppr_proration_calendars
 
 if ( ! function_exists( 'add_filter' ) ) {
 	function add_filter( ...$args ) {}
+}
+
+if ( ! function_exists( 'get_option' ) ) {
+	function get_option( $name, $default = false ) {
+		return 'sppr_proration_calendars' === $name ? $GLOBALS['pp_test_calendars'] : $default;
+	}
 }
 
 if ( ! function_exists( 'current_time' ) ) {
@@ -165,6 +175,7 @@ function pp_seed_season( $season_code, $term_id, array $dates ) {
 }
 
 require_once dirname( __FILE__ ) . '/../../sportspress-admin-tools/includes/class-season.php';
+require_once dirname( __FILE__ ) . '/../includes/class-proration-calendar.php';
 require_once dirname( __FILE__ ) . '/../includes/class-prorated-pricing.php';
 
 $passed = 0;
@@ -278,6 +289,96 @@ pp_assert( 120.0 === (float) $pricing->filter_price( '120.00', $no_term ), 'seas
 $GLOBALS['pp_test_get_posts_calls'] = array();
 $pricing->filter_price( '180.00', $product );
 pp_assert( array() === $GLOBALS['pp_test_get_posts_calls'], 'a season already computed today is served from the transient, not re-queried' );
+
+echo "\n=== Game-night calendar fallback ===\n\n";
+// Today is 2026-11-15. Weekly nights Sun 2026-11-01 .. 2026-12-13 = 7 nights
+// (11-01, 11-08, 11-15, 11-22, 11-29, 12-06, 12-13); remaining = 11-15 on = 5.
+$GLOBALS['pp_test_calendars'] = array(
+	'S3001' => array( 'first' => '2026-11-01', 'last' => '2026-12-13', 'skip' => array() ),
+);
+function pp_cal_product( $id, $code, $price = '70.00' ) {
+	$GLOBALS['pp_test_product_tags'][ $id ] = array( 'Late Registration' );
+	$GLOBALS['pp_test_titles'][ $id ]       = $code . ' Player Registration - Late';
+	return new PP_Fake_Product( $id, $price );
+}
+
+$p = pp_cal_product( 601, 'S3001' ); // season term missing, calendar present
+pp_assert( 50.0 === (float) $pricing->filter_price( '70.00', $p ), 'no schedule + calendar: 5/7 of 70 = 50 (term missing is fine)' );
+pp_assert( 50.0 === (float) $pricing->filter_sale_price( '', $p ), 'calendar discount also fills the sale slot' );
+
+pp_seed_season( 'S3001', 1301, array() ); // term exists, zero events
+$GLOBALS['pp_test_transients'] = array();
+pp_assert( 50.0 === (float) $pricing->filter_price( '70.00', $p ), 'term exists but empty schedule: calendar used' );
+
+$d = $pricing->describe_season( 'S3001' );
+pp_assert( 'calendar' === $d['source'] && 7 === $d['total'] && 5 === $d['remaining'] && abs( $d['proration'] - 5 / 7 ) < 1e-9, 'describe_season reports calendar source/total/remaining/proration' );
+$d = $pricing->describe_season( 'S9999' );
+pp_assert( 'none' === $d['source'] && 0 === $d['total'] && 1.0 === (float) $d['proration'], 'describe_season: nothing configured, nothing scheduled -> none, 1.0' );
+
+// Holiday skip reduces total (and remaining when the skipped night is ahead).
+$GLOBALS['pp_test_calendars']['S3002'] = array( 'first' => '2026-11-01', 'last' => '2026-12-13', 'skip' => array( '2026-11-29', '2026-12-06' ) );
+$p2 = pp_cal_product( 602, 'S3002', '60.00' );
+$d  = $pricing->describe_season( 'S3002' );
+pp_assert( 5 === $d['total'] && 3 === $d['remaining'], 'two skipped nights: total 5, remaining 3' );
+pp_assert( 36.0 === (float) $pricing->filter_price( '60.00', $p2 ), 'skip reduces the count: 3/5 of 60 = 36' );
+
+// A skip date off the weekly grid is ignored.
+$GLOBALS['pp_test_calendars']['S3003'] = array( 'first' => '2026-11-01', 'last' => '2026-12-13', 'skip' => array( '2026-11-30' ) );
+pp_assert( 7 === $pricing->describe_season( 'S3003' )['total'], 'off-grid skip date has no effect' );
+
+// Partial schedule (max date < calendar last): calendar still wins.
+$GLOBALS['pp_test_calendars']['S3004'] = array( 'first' => '2026-11-01', 'last' => '2026-12-13', 'skip' => array() );
+pp_seed_season( 'S3004', 1304, array( '2026-11-01', '2026-11-08', '2026-11-15' ) );
+$d = $pricing->describe_season( 'S3004' );
+pp_assert( 'calendar' === $d['source'] && 7 === $d['total'], 'partially uploaded schedule does not shrink the total' );
+
+// Full schedule (covers last night): schedule takes over.
+$GLOBALS['pp_test_calendars']['S3005'] = array( 'first' => '2026-11-01', 'last' => '2026-12-13', 'skip' => array() );
+pp_seed_season( 'S3005', 1305, array( '2026-11-01', '2026-11-08', '2026-11-15', '2026-12-13' ) );
+$d = $pricing->describe_season( 'S3005' );
+pp_assert( 'schedule' === $d['source'] && 4 === $d['total'] && 2 === $d['remaining'], 'schedule reaching the last night takes over from the calendar' );
+
+// Calendar absent: current behaviour (schedule only).
+pp_seed_season( 'S3006', 1306, array( '2026-11-01', '2026-11-22' ) );
+$d = $pricing->describe_season( 'S3006' );
+pp_assert( 'schedule' === $d['source'] && 2 === $d['total'] && 1 === $d['remaining'], 'no calendar: schedule behaviour unchanged' );
+
+// Finished season floor on the calendar.
+$GLOBALS['pp_test_calendars']['S3007'] = array( 'first' => '2026-01-04', 'last' => '2026-01-25', 'skip' => array() );
+$p7 = pp_cal_product( 607, 'S3007', '80.00' );
+pp_assert( 20.0 === (float) $pricing->filter_price( '80.00', $p7 ), 'finished calendar season floors at one night: 80/4 = 20' );
+
+// Invalid stored calendar is treated as not configured.
+$GLOBALS['pp_test_calendars']['S3008'] = array( 'first' => '2026-12-13', 'last' => '2026-11-01', 'skip' => array() );
+$p8 = pp_cal_product( 608, 'S3008', '90.00' );
+pp_assert( 90.0 === (float) $pricing->filter_price( '90.00', $p8 ), 'last < first: calendar ignored, full price' );
+
+echo "\n=== Cache key follows the calendar ===\n\n";
+$GLOBALS['pp_test_calendars']['S3009'] = array( 'first' => '2026-11-01', 'last' => '2026-12-13', 'skip' => array() );
+$p9 = pp_cal_product( 609, 'S3009', '70.00' );
+$a  = (float) $pricing->filter_price( '70.00', $p9 );
+$GLOBALS['pp_test_calendars']['S3009']['last'] = '2026-12-20'; // 8 nights, 6 remaining
+$b  = (float) $pricing->filter_price( '70.00', $p9 );
+pp_assert( 50.0 === $a && 52.5 === $b, "editing the calendar is not masked by the transient ($a then $b)" );
+
+echo "\n=== Calendar sanitize ===\n\n";
+$san = SPPR_Proration_Calendar::sanitize(
+	array(
+		0 => array( 'season' => 'W2026-27', 'first' => '2026-09-13', 'last' => '2027-03-14', 'skip' => "2026-12-27\n2026-12-20, 2026-12-27" ),
+		1 => array( 'season' => 'bogus', 'first' => '2026-09-13', 'last' => '2027-03-14', 'skip' => '' ),
+		2 => array( 'season' => 'S2027', 'first' => '2027-02-30', 'last' => '2027-06-01', 'skip' => '' ),
+		3 => array( 'season' => 'S2028', 'first' => '2028-06-10', 'last' => '2028-06-01', 'skip' => '' ),
+		4 => array( 'season' => '', 'first' => '', 'last' => '', 'skip' => '' ),
+		5 => array( 'season' => 'S2029', 'first' => '2029-01-01', 'last' => '2029-02-01', 'skip' => 'junk, 2029-13-01, 2029-01-15' ),
+		6 => 'not-an-array',
+	)
+);
+pp_assert( array( 'S2029', 'W2026-27' ) === array_keys( $san ), 'bad code, bad date, last<first, blank, non-array rows dropped; rest kept' );
+pp_assert( array( '2026-12-20', '2026-12-27' ) === $san['W2026-27']['skip'], 'skip parsed from lines/commas, deduped and sorted' );
+pp_assert( array( '2029-01-15' ) === $san['S2029']['skip'], 'invalid skip tokens dropped' );
+pp_assert( $san === SPPR_Proration_Calendar::sanitize( $san ), 'sanitize is idempotent on its own output' );
+pp_assert( array() === SPPR_Proration_Calendar::sanitize( 'nonsense' ), 'non-array input sanitizes to empty' );
+pp_assert( array() === SPPR_Proration_Calendar::sanitize( array( 'S2030' => array( 'first' => '2030-01-01', 'last' => '2035-01-01', 'skip' => array() ) ) ), 'absurd span (> 2 years) dropped' );
 
 echo "\n=== Results ===\nPassed: $passed\nFailed: $failed\n";
 exit( $failed === 0 ? 0 : 1 );
