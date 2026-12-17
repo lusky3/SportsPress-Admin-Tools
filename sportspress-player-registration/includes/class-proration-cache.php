@@ -24,7 +24,10 @@ class SPPR_Proration_Cache {
 		add_action( 'trashed_post', array( __CLASS__, 'bump_for_post' ) );
 		add_action( 'untrashed_post', array( __CLASS__, 'bump_for_post' ) );
 		add_action( 'set_object_terms', array( __CLASS__, 'bump_for_terms' ), 10, 4 );
+		add_action( 'deleted_term_relationships', array( __CLASS__, 'bump_for_removed' ), 10, 3 );
 		add_action( 'delete_sp_season', array( __CLASS__, 'bump' ) );
+		add_action( 'edited_sp_season', array( __CLASS__, 'bump' ) );
+		add_action( 'created_sp_season', array( __CLASS__, 'bump' ) );
 	}
 
 	/** @return string Current schedule version ('0' before any change). */
@@ -54,6 +57,18 @@ class SPPR_Proration_Cache {
 	 */
 	public static function bump_for_terms( $object_id ) {
 		if ( 'sp_season' === func_get_arg( 3 ) && 'sp_event' === get_post_type( $object_id ) ) {
+			self::bump();
+		}
+	}
+
+	/**
+	 * deleted_term_relationships callback: (object_id, tt_ids, taxonomy).
+	 * The taxonomy is read with func_get_arg() for the same reason as above.
+	 *
+	 * @param int $object_id Object that lost terms.
+	 */
+	public static function bump_for_removed( $object_id ) {
+		if ( 'sp_season' === func_get_arg( 2 ) && 'sp_event' === get_post_type( $object_id ) ) {
 			self::bump();
 		}
 	}

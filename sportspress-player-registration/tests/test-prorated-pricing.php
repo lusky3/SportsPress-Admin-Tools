@@ -557,5 +557,51 @@ $n = SPPR_Proration_Calendar::normalize( array(
 ) );
 pp_assert( '2026-11-29' === $n['S7001']['last'], 'normalize: first row wins for a duplicate season code' );
 
+echo "\n=== PR review round 4 ===\n\n";
+$GLOBALS['pp_test_calendars'] = array( 'S8001' => array( 'first' => '2026-11-01', 'last' => '2026-12-13', 'skip' => array() ) );
+$p = pp_cal_product( 801, 'S8001', '70.00' );
+$GLOBALS['pp_test_transients'] = array();
+$pricing->filter_price( '70.00', $p );
+$keys = array_keys( $GLOBALS['pp_test_transients'] );
+pp_assert( 1 === count( $keys ) && strlen( $keys[0] ) <= 172, 'transient key fits WordPress\'s 172-char limit with a calendar configured (' . strlen( $keys[0] ?? '' ) . ')' );
+$k1 = $keys[0];
+$GLOBALS['pp_test_today'] = '2026-11-16';
+$GLOBALS['pp_test_transients'] = array();
+$pricing->filter_price( '70.00', $p );
+$k2 = array_keys( $GLOBALS['pp_test_transients'] )[0];
+$GLOBALS['pp_test_today'] = '2026-11-15';
+$GLOBALS['pp_test_calendars']['S8001']['last'] = '2026-12-20';
+$GLOBALS['pp_test_transients'] = array();
+$pricing->filter_price( '70.00', $p );
+$k3 = array_keys( $GLOBALS['pp_test_transients'] )[0];
+SPPR_Proration_Cache::bump();
+$GLOBALS['pp_test_transients'] = array();
+$pricing->filter_price( '70.00', $p );
+$k4 = array_keys( $GLOBALS['pp_test_transients'] )[0];
+pp_assert( 4 === count( array_unique( array( $k1, $k2, $k3, $k4 ) ) ), 'key changes with date, calendar and version' );
+
+// Fresh compute returns a float even when the ratio divides evenly.
+$GLOBALS['pp_test_calendars'] = array( 'S8002' => array( 'first' => '2026-11-15', 'last' => '2026-11-15', 'skip' => array() ) );
+pp_assert( 1.0 === $pricing->describe_season( 'S8002' )['proration'], 'single remaining night: proration is float 1.0' );
+$GLOBALS['pp_test_calendars'] = array( 'S8003' => array( 'first' => '2026-01-04', 'last' => '2026-01-04', 'skip' => array() ) );
+pp_assert( 1.0 === $pricing->describe_season( 'S8003' )['proration'], 'finished single-night season: float 1.0' );
+$GLOBALS['pp_test_calendars'] = array( 'S8004' => array( 'first' => '2026-11-15', 'last' => '2026-11-22', 'skip' => array() ) );
+pp_assert( 1.0 === $pricing->describe_season( 'S8004' )['proration'], 'all nights remaining: float 1.0' );
+
+// More cache gaps.
+foreach ( array( 'deleted_term_relationships', 'edited_sp_season', 'created_sp_season' ) as $hook ) {
+	pp_assert( ! empty( $GLOBALS['pp_test_actions'][ $hook ] ), "bump hook registered: $hook" );
+}
+$v = SPPR_Proration_Cache::version();
+SPPR_Proration_Cache::bump_for_removed( 77, array(), 'category' );
+pp_assert( $v === SPPR_Proration_Cache::version(), 'removing another taxonomy does not bump' );
+SPPR_Proration_Cache::bump_for_removed( 88, array(), 'sp_season' );
+pp_assert( $v === SPPR_Proration_Cache::version(), 'removing sp_season from a non-event does not bump' );
+SPPR_Proration_Cache::bump_for_removed( 77, array(), 'sp_season' );
+pp_assert( $v !== SPPR_Proration_Cache::version(), 'removing sp_season from an sp_event bumps' );
+$v = SPPR_Proration_Cache::version();
+call_user_func( $GLOBALS['pp_test_actions']['edited_sp_season'][0] );
+pp_assert( $v !== SPPR_Proration_Cache::version(), 'editing a season term bumps' );
+
 echo "\n=== Results ===\nPassed: $passed\nFailed: $failed\n";
 exit( $failed === 0 ? 0 : 1 );

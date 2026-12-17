@@ -140,8 +140,11 @@ class SPPR_Prorated_Pricing {
 	 * @return float
 	 */
 	public function proration_for_season( $season_code ) {
-		$cache_key = 'sppr_proration_' . hash( 'sha256', $season_code ) . '_' . current_time( 'Y-m-d' )
-			. '_' . SPPR_Proration_Calendar::cache_token( $season_code ) . '_' . SPPR_Proration_Cache::version();
+		// Hashed whole: a readable key would exceed WordPress's 172-char transient name limit.
+		$cache_key = 'sppr_proration_' . hash(
+			'sha256',
+			$season_code . '|' . current_time( 'Y-m-d' ) . '|' . SPPR_Proration_Calendar::cache_token( $season_code ) . '|' . SPPR_Proration_Cache::version()
+		);
 		$cached    = get_transient( $cache_key );
 		if ( false !== $cached ) {
 			return (float) $cached;
@@ -191,7 +194,7 @@ class SPPR_Prorated_Pricing {
 			'source'    => $pick['source'],
 			'total'     => $total,
 			'remaining' => $remaining,
-			'proration' => $remaining > 0 ? $remaining / $total : 1 / $total,
+			'proration' => (float) ( $remaining > 0 ? $remaining / $total : 1 / $total ),
 		);
 	}
 
