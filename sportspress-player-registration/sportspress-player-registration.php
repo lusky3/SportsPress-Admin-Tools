@@ -50,6 +50,9 @@ class SportsPress_Player_Registration {
 	/** @var SPPR_Prorated_Pricing|null */
 	private $prorated_pricing;
 
+	/** @var SPPR_Prorated_Pricing_Admin|null */
+	private $prorated_pricing_admin;
+
 	public function __construct() {
 		// Ownership capability guard, loaded ABOVE every gate below on purpose.
 		// Registration persists post_author on player records, so the guard has to
@@ -144,10 +147,11 @@ class SportsPress_Player_Registration {
 			return;
 		}
 		require_once SPPR_PLUGIN_PATH . 'includes/class-proration-calendar.php';
+		require_once SPPR_PLUGIN_PATH . 'includes/class-proration-cache.php';
 		require_once SPPR_PLUGIN_PATH . 'includes/class-prorated-pricing.php';
 		$this->prorated_pricing = new SPPR_Prorated_Pricing();
 		require_once SPPR_PLUGIN_PATH . 'includes/class-prorated-pricing-admin.php';
-		new SPPR_Prorated_Pricing_Admin( $this->prorated_pricing );
+		$this->prorated_pricing_admin = new SPPR_Prorated_Pricing_Admin( $this->prorated_pricing );
 	}
 
 	private function load_functionality() {

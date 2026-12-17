@@ -29,10 +29,7 @@ class SPPR_Prorated_Pricing_Admin {
 	 */
 	public function __construct( SPPR_Prorated_Pricing $pricing ) {
 		$this->pricing = $pricing;
-		// On init, not spat_admin_init_settings: the sanitize callback must also run
-		// for writes outside the settings page (WP-CLI, scripts), or the price
-		// code would read rows it cannot parse and silently stay at full price.
-		add_action( 'init', array( $this, 'register_settings' ) );
+		add_action( 'spat_admin_init_settings', array( $this, 'register_settings' ) );
 		add_action( 'spat_admin_page_tabs', array( $this, 'add_admin_tab' ) );
 		add_action( 'spat_admin_page_content', array( $this, 'add_admin_content' ) );
 	}
@@ -50,6 +47,9 @@ class SPPR_Prorated_Pricing_Admin {
 	}
 
 	public function add_admin_tab() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 		echo '<a href="#late-registration-pricing" class="nav-tab">' . esc_html__( 'Late Registration Pricing', 'sportspress-player-registration' ) . '</a>';
 	}
 
@@ -103,13 +103,18 @@ class SPPR_Prorated_Pricing_Admin {
 	 */
 	private function render_row( $index, $code, array $row ) {
 		$name = SPPR_Proration_Calendar::OPTION . '[' . (int) $index . ']';
+		$id   = 'sppr_cal_' . (int) $index;
 		$skip = isset( $row['skip'] ) && is_array( $row['skip'] ) ? implode( "\n", $row['skip'] ) : '';
 		?>
 		<tr>
-			<td><input type="text" name="<?php echo esc_attr( $name ); ?>[season]" value="<?php echo esc_attr( $code ); ?>" size="10" placeholder="W2026-27" /></td>
-			<td><input type="date" name="<?php echo esc_attr( $name ); ?>[first]" value="<?php echo esc_attr( $row['first'] ?? '' ); ?>" /></td>
-			<td><input type="date" name="<?php echo esc_attr( $name ); ?>[last]" value="<?php echo esc_attr( $row['last'] ?? '' ); ?>" /></td>
-			<td><textarea name="<?php echo esc_attr( $name ); ?>[skip]" rows="2" cols="14"><?php echo esc_textarea( $skip ); ?></textarea></td>
+			<td><label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>_season"><?php echo esc_html( sprintf( 'Season code, row %d', $index + 1 ) ); ?></label>
+				<input type="text" id="<?php echo esc_attr( $id ); ?>_season" name="<?php echo esc_attr( $name ); ?>[season]" value="<?php echo esc_attr( $code ); ?>" size="10" placeholder="W2026-27" /></td>
+			<td><label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>_first"><?php echo esc_html( sprintf( 'First game night, row %d', $index + 1 ) ); ?></label>
+				<input type="date" id="<?php echo esc_attr( $id ); ?>_first" name="<?php echo esc_attr( $name ); ?>[first]" value="<?php echo esc_attr( $row['first'] ?? '' ); ?>" /></td>
+			<td><label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>_last"><?php echo esc_html( sprintf( 'Last game night, row %d', $index + 1 ) ); ?></label>
+				<input type="date" id="<?php echo esc_attr( $id ); ?>_last" name="<?php echo esc_attr( $name ); ?>[last]" value="<?php echo esc_attr( $row['last'] ?? '' ); ?>" /></td>
+			<td><label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>_skip"><?php echo esc_html( sprintf( 'Skipped nights, row %d', $index + 1 ) ); ?></label>
+				<textarea id="<?php echo esc_attr( $id ); ?>_skip" name="<?php echo esc_attr( $name ); ?>[skip]" rows="2" cols="14"><?php echo esc_textarea( $skip ); ?></textarea></td>
 		</tr>
 		<?php
 	}
@@ -133,7 +138,7 @@ class SPPR_Prorated_Pricing_Admin {
 				esc_html( $d['source'] ),
 				(int) $d['total'],
 				(int) $d['remaining'],
-				esc_html( number_format( $d['proration'] * 100, 1 ) )
+				esc_html( number_format( $this->pricing->proration_for_season( (string) $code ) * 100, 1 ) )
 			);
 		}
 		echo '</tbody></table>';

@@ -33,14 +33,26 @@ class SPPR_Proration_Calendar {
 	const MAX_SPAN_DAYS = 730;
 
 	/**
-	 * Sanitize callback for the option. Accepts the form's list-of-rows shape
-	 * (each row carrying a 'season') and its own stored output (keyed by
-	 * season code), so update_option() re-running it is harmless.
+	 * Sanitize callback for the option: validates a form submission and reports
+	 * problems (see SPPR_Proration_Calendar_Form), or just normalizes input that
+	 * is already in the stored shape.
 	 *
 	 * @param mixed $value Submitted or stored value.
 	 * @return array Clean calendars keyed by season code, sorted by code.
 	 */
 	public static function sanitize( $value ) {
+		return SPPR_Proration_Calendar_Form::validate( $value );
+	}
+
+	/**
+	 * Pure cleaning, no side effects. Accepts the form's list-of-rows shape
+	 * (each row carrying a 'season') and the stored code-keyed shape, so it is
+	 * idempotent on its own output.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return array Clean calendars keyed by season code, sorted by code.
+	 */
+	public static function normalize( $value ) {
 		$clean = array();
 		foreach ( is_array( $value ) ? $value : array() as $key => $row ) {
 			if ( ! is_array( $row ) ) {
@@ -60,7 +72,7 @@ class SPPR_Proration_Calendar {
 	 * @param array $row Raw row.
 	 * @return array|null Clean first/last/skip, or null when the row is unusable.
 	 */
-	private static function clean_row( array $row ) {
+	public static function clean_row( array $row ) {
 		$first = self::valid_date( $row['first'] ?? '' );
 		$last  = self::valid_date( $row['last'] ?? '' );
 		if ( null === $first || null === $last || $last < $first ) {
@@ -81,9 +93,8 @@ class SPPR_Proration_Calendar {
 	 * @return string[] Valid dates, deduped and sorted.
 	 */
 	private static function clean_skip( $skip ) {
-		$tokens = is_array( $skip ) ? $skip : preg_split( '/[\s,]+/', (string) $skip );
-		$dates  = array();
-		foreach ( (array) $tokens as $token ) {
+		$dates = array();
+		foreach ( self::skip_tokens( $skip ) as $token ) {
 			$date = self::valid_date( $token );
 			if ( null !== $date ) {
 				$dates[ $date ] = true;
@@ -95,10 +106,19 @@ class SPPR_Proration_Calendar {
 	}
 
 	/**
+	 * @param mixed $skip Array of dates, or text with one per line / comma separated.
+	 * @return string[] Non-empty trimmed tokens, valid or not.
+	 */
+	public static function skip_tokens( $skip ) {
+		$tokens = is_array( $skip ) ? $skip : preg_split( '/[\s,]+/', (string) $skip );
+		return array_values( array_filter( array_map( 'trim', array_map( 'strval', (array) $tokens ) ), 'strlen' ) );
+	}
+
+	/**
 	 * @param mixed $value Candidate date.
 	 * @return string|null The trimmed Y-m-d when it is a real calendar date.
 	 */
-	private static function valid_date( $value ) {
+	public static function valid_date( $value ) {
 		$value = trim( (string) $value );
 		if ( 1 !== preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m ) ) {
 			return null;
@@ -111,9 +131,8 @@ class SPPR_Proration_Calendar {
 	 * @return array|null The stored, valid calendar for the season, or null.
 	 */
 	public static function get( $season_code ) {
-		$all = get_option( self::OPTION, array() );
-		$row = is_array( $all ) && isset( $all[ $season_code ] ) && is_array( $all[ $season_code ] ) ? $all[ $season_code ] : null;
-		return null === $row ? null : self::clean_row( $row );
+		$all = self::normalize( get_option( self::OPTION, array() ) );
+		return $all[ $season_code ] ?? null;
 	}
 
 	/**
@@ -145,7 +164,7 @@ class SPPR_Proration_Calendar {
 	public static function select( $season_code, array $schedule ) {
 		$cal   = self::get( $season_code );
 		$dates = null === $cal ? array() : self::dates( $cal );
-		if ( array() !== $dates && ( array() === $schedule || max( $schedule ) < $cal['last'] ) ) {
+		if ( array() !== $dates && ( array() === $schedule || max( $schedule ) < end( $dates ) ) ) {
 			return array(
 				'source' => 'calendar',
 				'dates' => $dates,
@@ -167,7 +186,7 @@ class SPPR_Proration_Calendar {
 	 * @param array $cal Clean calendar.
 	 * @return string[] Weekly Y-m-d nights from first through last, minus skips.
 	 */
-	private static function dates( array $cal ) {
+	public static function dates( array $cal ) {
 		$dates = array();
 		$end   = strtotime( $cal['last'] . ' UTC' );
 		for ( $ts = strtotime( $cal['first'] . ' UTC' ); $ts <= $end; $ts += 7 * DAY_IN_SECONDS ) {
@@ -179,3 +198,5 @@ class SPPR_Proration_Calendar {
 		return $dates;
 	}
 }
+
+require_once __DIR__ . '/class-proration-calendar-form.php';

@@ -47,6 +47,7 @@ class SPPR_Prorated_Pricing {
 	const CACHE_TTL = HOUR_IN_SECONDS;
 
 	public function __construct() {
+		SPPR_Proration_Cache::register();
 		add_filter( 'woocommerce_product_get_price', array( $this, 'filter_price' ), 10, 2 );
 		add_filter( 'woocommerce_product_get_sale_price', array( $this, 'filter_sale_price' ), 10, 2 );
 		add_filter( 'woocommerce_product_variation_get_price', array( $this, 'filter_price' ), 10, 2 );
@@ -138,9 +139,9 @@ class SPPR_Prorated_Pricing {
 	 * @param string $season_code e.g. "W2026-27".
 	 * @return float
 	 */
-	private function proration_for_season( $season_code ) {
+	public function proration_for_season( $season_code ) {
 		$cache_key = 'sppr_proration_' . hash( 'sha256', $season_code ) . '_' . current_time( 'Y-m-d' )
-			. '_' . SPPR_Proration_Calendar::cache_token( $season_code );
+			. '_' . SPPR_Proration_Calendar::cache_token( $season_code ) . '_' . SPPR_Proration_Cache::version();
 		$cached    = get_transient( $cache_key );
 		if ( false !== $cached ) {
 			return (float) $cached;
