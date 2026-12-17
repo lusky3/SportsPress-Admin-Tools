@@ -83,6 +83,7 @@ run_test "$SCRIPT_DIR/sportspress-player-registration/tests/test-freescout-rerun
 run_test "$SCRIPT_DIR/sportspress-player-registration/tests/test-player-matching.php"
 run_test "$SCRIPT_DIR/sportspress-player-registration/tests/test-cli-audit.php"
 run_test "$SCRIPT_DIR/sportspress-player-registration/tests/test-prorated-pricing.php"
+run_test "$SCRIPT_DIR/sportspress-player-registration/tests/test-prorated-pricing-admin.php"
 run_test "$SCRIPT_DIR/sportspress-player-registration/tests/test-waitlist-not-registration.php"
 run_test "$SCRIPT_DIR/sportspress-player-registration/tests/test-processed-marker.php"
 run_test "$SCRIPT_DIR/sportspress-player-tools/tests/test-batch-list-creator.php"

@@ -65,6 +65,12 @@ All registration activity is logged with:
 
 Logs are viewable in Settings → SportsPress Admin Tools → Player Registration.
 
+### Prorated Late-Registration Pricing
+
+An opt-in module (off by default). A simple product tagged `Late Registration` is priced at its regular price x (remaining game dates / total game dates) for its season; playoffs are excluded and a finished season floors at one game's worth.
+
+Game dates come from the **Late Registration Pricing** tab: enter a season code (e.g. `W2026-27`), its first and last regular-season game nights and any skipped (holiday) nights. Nights repeat weekly from first to last, minus the skipped ones. The price counts down from that calendar until the SportsPress schedule covers the last game night, then the schedule takes over (a partly uploaded schedule never shrinks the total). With neither a calendar nor a schedule the product stays at full price. The tab previews what each season is currently priced from.
+
 ### Configuration
 
 | Setting | Description | Default |
