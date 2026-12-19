@@ -1,13 +1,14 @@
 # Remote Score Sheet Intake
 
-SportsPress Score Sheets accepts photographed score sheets from three remote
+SportsPress Score Sheets accepts photographed score sheets from four remote
 channels. All of them converge on a single ingest funnel and then follow the
 **same** path as an in-admin upload:
 
 ```
 Webhook  ─┐
 Email    ─┼─▶  POST /spss/v1/ingest ──▶ queue ──▶ recognition ──▶ HUMAN REVIEW ──▶ write to SportsPress
-SMS/MMS  ─┘   (Twilio route: /spss/v1/twilio)
+SMS/MMS  ─┤   (Twilio route: /spss/v1/twilio)
+WhatsApp ─┘   (Meta Cloud API route: /spss/v1/whatsapp)
 ```
 
 > **Every remote submission is untrusted until the mandatory human review.**
@@ -15,8 +16,8 @@ SMS/MMS  ─┘   (Twilio route: /spss/v1/twilio)
 > operator must review and confirm each sheet, exactly as with a manual upload.
 > The channels below only differ in how the image *arrives* at the queue.
 
-The image is queued with a `channel` tag (`upload`, `email`, or `mms`) and an
-optional `source_ref` (email Message-ID or Twilio message SID) for traceability.
+The image is queued with a `channel` tag (`upload`, `email`, `mms`, `whatsapp` or `webhook`) and an
+optional `source_ref` (email Message-ID, Twilio message SID or WhatsApp message id) for traceability.
 
 ---
 

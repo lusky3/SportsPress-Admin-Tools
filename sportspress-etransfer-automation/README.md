@@ -27,9 +27,10 @@ them to WooCommerce orders. Supports three service providers:
 
 Incoming payments are matched to on-hold WooCommerce orders using a cascading strategy:
 
-1. **Email Match** — Reply-To email address matched against billing email
-2. **Name Match** — Sender name matched against billing name (exact or equivalent)
-3. **Amount Validation** — Matched orders are verified against payment amount; mismatches are flagged for manual review
+1. **Order Number** — An order number the sender put in the transfer message/memo, if clearly marked as a reference (e.g. `#1234`, `order 1234`) and matching a real on-hold order
+2. **Email Match** — Reply-To email address matched against billing email
+3. **Name Match** — Sender name matched against billing name (exact or equivalent)
+4. **Amount Validation** — Matched orders are verified against payment amount; mismatches are flagged for manual review
 
 ### Equivalent Names
 
@@ -107,7 +108,7 @@ the e-Transfer settings tab.
 ## Requirements
 
 - WordPress 5.0+
-- PHP 7.4+
+- PHP 8.1+
 - WooCommerce
 - SportsPress Admin Tools (parent plugin)
 

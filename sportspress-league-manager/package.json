@@ -19,7 +19,7 @@
     "postcss-selector-parser": ">=7.1.6",
     "shell-quote": ">=1.8.4",
     "serialize-javascript": ">=7.0.5",
-    "minimatch": ">=3.1.4",
+    "minimatch": "^11.0.1",
     "uuid": ">=11.1.1",
     "linkify-it": ">=5.0.1",
     "markdown-it": ">=14.2.0",
@@ -33,6 +33,15 @@
     "katex": ">=0.18.2",
     "markdownlint-cli": {
       "js-yaml": ">=5.4.1"
+    },
+    "eslint-plugin-import": {
+      "minimatch": "^3.1.4"
+    },
+    "eslint-plugin-jsx-a11y": {
+      "minimatch": "^3.1.4"
+    },
+    "eslint-plugin-react": {
+      "minimatch": "^3.1.4"
     }
   }
 }

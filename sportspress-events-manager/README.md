@@ -36,8 +36,9 @@ Create SportsPress league tables with teams pre-populated from league and season
 
 - Select league and season to auto-populate teams
 - Standard columns configured (pos, name, p, w, d, l, f, a, gd, pts)
-- AJAX-powered modal interface
-- Opens created table in editor for immediate customization
+- Simple League and Season form on the Events Manager tab; the result notice links to the new table in the editor
+- Idempotent: if a table already exists for that league and season, it is linked instead of duplicated
+- Shared with the League Manager dashboard's standings generator
 
 **Access:** Settings → SportsPress Admin Tools → Events Manager → Generate League Table
 
@@ -45,13 +46,15 @@ Create SportsPress league tables with teams pre-populated from league and season
 
 Guided workflow for transitioning teams from one season to the next.
 
-- Preview teams in selected league before executing
-- Creates new season term (or reuses existing)
-- Assigns new season to all teams in the league
-- Optionally creates calendars for each team in the new season
-- Optionally creates empty roster (player list) for each team
-- Optionally archives old season events (sets status to "past")
-- Confirmation prompt before irreversible execution
+- Carry teams over from a previous season (or start empty), with each team's previous division pre-selected
+- Change a team's division (promote/relegate) or mark it as not returning
+- Creates the new season term (or reuses an existing one); optionally a "... Playoffs" child season
+- Assigns the new season to every team, per division
+- Optionally creates calendars and empty rosters (player lists) for each team
+- Optionally archives old season events (sets status to "past"), in chunks
+- Optionally generates a league table per division, seeds a schedule generator draft, and archives/repoints the standings pages
+- Sets `spem_current_season_id` and SportsPress's `sportspress_season` to the new season
+- Preview step before the irreversible execute
 
 **Access:** Settings → SportsPress Admin Tools → Events Manager → Season Rollover
 
@@ -94,7 +97,7 @@ Frontend shortcode (`[arl_schedule]`) that renders a SportsPress Calendar's game
 2. Install and activate SportsPress
 3. Install and activate this plugin
 4. Go to Settings → SportsPress Admin Tools
-5. Enable desired modules: Events Management, League Table Generator, Season Rollover, Dynamic Standings
+5. Enable desired modules: Events Management, League Table Generator, Season Rollover, Dynamic Standings (the `[arl_schedule]` shortcode ships with Events Management)
 6. Save settings
 
 ## Quick Start
@@ -111,9 +114,9 @@ Frontend shortcode (`[arl_schedule]`) that renders a SportsPress Calendar's game
 
 1. Go to Settings → SportsPress Admin Tools → Events Manager
 2. Scroll to Season Rollover section
-3. Select a league and enter the new season name (e.g., W2025, S2025-26)
-4. Click "Preview Teams" to review
-5. Choose options (create calendars, create rosters, archive old events)
+3. Choose the season to carry teams from and enter the new season name (e.g., W2025, S2025-26)
+4. Click "Preview Teams" to review and adjust each team's division
+5. Choose options (calendars, rosters, archive old events, playoff season, standings, schedule template, standings pages)
 6. Click "Execute Rollover"
 
 ## XLSX/CSV Format Example
@@ -136,7 +139,7 @@ Accepted column name variants:
 ## Requirements
 
 - WordPress 5.0+
-- PHP 7.4+
+- PHP 8.1+
 - SportsPress
 - SportsPress Admin Tools (parent plugin)
 

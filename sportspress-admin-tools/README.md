@@ -20,6 +20,9 @@ plugin architecture.
 4. **SportsPress Events Manager (Child Plugin)**
 5. **SportsPress Schedule Generator (Child Plugin)**
 6. **SportsPress League Manager (Child Plugin)**
+7. **SportsPress Score Sheets (Child Plugin)**
+8. **SportsPress Player App (Child Plugin)**
+9. **SportsPress FreeScout Bridge (Child Plugin)**
 
 ## Features
 
@@ -85,6 +88,18 @@ plugin architecture.
 - **Player Notes**: Private timestamped notes on player records
 - **Capability gating**: gated by the SportsPress-core `manage_sportspress` capability for non-admin league managers (no custom capability is registered)
 
+### Score Sheets Module (Child Plugin)
+
+- **Score Sheet Intake**: Photos of hand-filled score sheets go through a pluggable recognition step and a review screen before results are applied to SportsPress events
+
+### Player App Module (Child Plugin)
+
+- **Installable Player App**: Schedule, availability, spare calls and a calendar feed for players, shown as "My ARL" at `/my-arl/` by default
+
+### FreeScout Bridge Module (Child Plugin)
+
+- **FreeScout Integration**: Signed `spat/v1/freescout` REST routes and an event outbox for a FreeScout helpdesk. This code lived in admin-tools up to 1.2.x and moved to its own plugin in admin-tools 1.3.0
+
 ## Installation
 
 ### Parent Plugin (Required)
@@ -133,8 +148,10 @@ plugin architecture.
 
 - **Player Registration**: Configure in Player Registration tab
 - **e-Transfer Automation**: Configure in e-Transfer tab  
-- **Player Tools**: Configure in Player Modifications tab
-- **Events Manager**: Configure in Events tab
+- **Player Tools**: Configure in Player Tools tab
+- **Events Manager**: Configure in Events Manager tab
+- **League Manager**: Configure in League Manager tab
+- **FreeScout Bridge**: Configure in FreeScout Bridge tab
 
 ## Usage
 

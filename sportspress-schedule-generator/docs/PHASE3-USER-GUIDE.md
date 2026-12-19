@@ -43,48 +43,58 @@ Before using the Schedule Generator, ensure you have:
 1. **WordPress** 5.0 or higher installed
 2. **SportsPress** plugin installed and activated
 3. **SportsPress Admin Tools** (parent plugin) installed and activated
-4. **Schedule Generator module** enabled in SPAT settings
+4. **League Schedule Generator module** enabled in SPAT settings (module key `league_schedule_generator`)
 
 ### Initial Setup
 
-1. Navigate to **WordPress Admin → SportsPress Admin Tools → Settings**
-2. Find the **Schedule Generator** module
-3. Click **Enable** to activate the module
-4. Configure backend settings (optional):
-   - Maximum generation time (default: 300 seconds)
+1. Navigate to **Settings → SportsPress Admin Tools**
+2. Find the **League Schedule Generator** module and tick it
+3. Save
+4. Configure backend settings (optional) on the **Schedule Generator** tab of the same page:
+   - Maximum generation time (default 300 seconds, allowed range 60-3600)
    - Debug logging (enable for troubleshooting)
    - Default timezone
+   - Change tracking
+   - Default distribution rules: day weights, Balance Time Slots, Balance Home/Away
+   - Advanced: optional sliders that scale how strongly each kind of balance is favoured (off by default)
 
 ### Accessing the Schedule Generator
 
 Once enabled, access the generator through:
 
-- **WordPress Admin → Schedule Generator** (admin.php?page=spsg-schedule-generator)
+- **WordPress Admin → Schedule Generator** (admin.php?page=spsg-schedule-generator). A shortcut also appears under the **SportsPress** menu.
 
 You'll see tabs for:
 
-- **Generate**: Main schedule generation interface
-- **Configuration**: Manage schedule settings
-- **Presets**: Quick-start templates
+- **Basic Configuration**: configuration management (load, save, clone, delete, import/export), name, season dates, games per team, match length, timezone, presets, matchup style, postseason settings
+- **Divisions & Teams**: divisions, teams, league import, home/away preferences, inter-division games, generic team filler
+- **Venues & Times**: playing days, time slots, venue CSV import, venues
+- **Constraints**: distribution rules, day weights, division grouping, team restrictions, blackout dates
+- **Generate Schedule**: validation, generation, preview, statistics, import and export
+- **Placeholder Teams**: replace placeholder teams with real teams after generation
 
 ## Configuring a Schedule
 
 ### Step 1: Basic Season Information
 
-1. Go to the **Configuration** tab
+1. Go to the **Basic Configuration** tab
 2. Set your season parameters:
+   - **Configuration Name**
    - **Season Start Date**: First possible game date
    - **Season End Date**: Last possible game date
    - **Games Per Team**: How many games each team should play
+   - **Match Length**: Duration of each game in minutes (15-240)
+
+To start from a template, pick one under **Quick Start** (Summer League, Winter League or Tournament) and click **Load Preset**, then adjust the values.
 
 ### Step 2: Configure Divisions and Teams
 
-1. Click **Add Division** to create a division
-2. For each division:
-   - Enter division name (e.g., "Division A", "U12 Boys")
-   - Add teams by clicking **Add Team**
-   - Enter team names
-3. Repeat for all divisions in your league
+1. Go to the **Divisions & Teams** tab
+2. Click **Add Division** to create a division, or use **Import League Structure** to pull divisions and teams from a SportsPress league
+3. For each division:
+   - Enter the division name (e.g., "Division A", "U12 Boys")
+   - Use **Load Teams** to load SportsPress teams, or **Add Manual Team** to type a team name
+4. Repeat for all divisions in your league
 
 **Example:**
 
@@ -104,34 +114,31 @@ Division B
 
 ### Step 3: Configure Venues
 
-1. Scroll to the **Venues** section
-2. Click **Add Venue** for each playing location
+1. Go to the **Venues & Times** tab
+2. Click **Add Venue** for each playing location, or use **Import Venues from SportsPress**
 3. Enter venue details:
    - Venue name (e.g., "Arena 1", "Field 3")
-   - Optionally link to SportsPress venue (for import)
+   - Available days and times
+   - Optional venue blackout dates and date-specific time overrides
 
-**Tip**: Add all venues where games can be played. The generator will distribute games across venues automatically.
+**Tip**: Add all venues where games can be played. The generator will distribute games across venues automatically. Week-by-week venue availability can also be loaded with **Import Venue Schedule from CSV**.
 
 ### Step 4: Configure Time Slots
 
-1. Go to the **Time Slots** section
-2. Select playing days (e.g., Monday, Wednesday, Friday)
-3. For each day, add time slots:
-   - Start time (e.g., 18:00)
-   - End time (e.g., 19:00)
-   - Match length in minutes (e.g., 60)
+1. Still on the **Venues & Times** tab, tick the **Playing Days** (e.g., Monday, Wednesday, Friday)
+2. Under **Time Slots by Day**, enter the start times for each day, one per line (24-hour HH:MM, e.g., 18:00). The length of each game comes from **Match Length** on the Basic Configuration tab.
 
 **Example:**
 
 ```
 Monday:
-  - 18:00 - 19:00 (60 min)
-  - 19:00 - 20:00 (60 min)
-  - 20:00 - 21:00 (60 min)
+  18:00
+  19:00
+  20:00
 
 Wednesday:
-  - 18:00 - 19:00 (60 min)
-  - 19:00 - 20:00 (60 min)
+  18:00
+  19:00
 ```
 
 ### Step 5: Configure Matchup Style
@@ -140,7 +147,7 @@ Choose how teams play each other:
 
 - **Single Round-Robin**: Each team plays every other team in their division once
 - **Double Round-Robin**: Each team plays every other team twice (home and away)
-- **Custom**: Specify exact number of games per team
+- **Custom**: Use the Games Per Team value as-is, rotating opponents
 
 **Recommendation**: Use double round-robin for balanced competition, single for shorter seasons.
 
@@ -148,7 +155,7 @@ Choose how teams play each other:
 
 If you want teams from different divisions to play each other:
 
-1. Enable **Inter-Division Games**
+1. On the **Divisions & Teams** tab, use **Configure Inter-Division Games**
 2. For each division pair, specify:
    - Number of games between divisions
    - Which divisions play each other
@@ -164,33 +171,31 @@ Division A vs Division C: 1 game per team
 
 Add dates when games cannot be scheduled:
 
-1. Go to **Blackout Dates** section
-2. Click **Add Blackout Date**
-3. Enter date and reason (e.g., "Holiday", "Facility Maintenance")
-4. Repeat for all blackout dates
+1. Go to the **Constraints** tab, **Blackout Dates** section
+2. Enter the dates to exclude (they must fall inside the season)
 
-**Note**: The generator will automatically skip these dates and may schedule makeup games.
+**Note**: The generator will automatically skip these dates. Blackout dates for a single venue are set under that venue on the Venues & Times tab.
 
 ### Step 8: Configure Distribution Rules (Optional)
 
-Ensure fair distribution of game times:
+Ensure fair distribution of game times (Constraints tab):
 
-1. Enable **Home/Away Balance**: Ensures teams have equal home/away designations
-2. Enable **Time Slot Distribution**: Prevents teams from always playing at the same time
-3. Enable **Day Distribution**: Spreads games across different days of the week
+1. **Balance Time Slots**: Prevents teams from always playing at the same time of night
+2. **Balance Home/Away**: Ensures teams have equal home/away designations
+3. **Day Weights**: Sets how games are split between playing days (e.g., 70/30 Friday/Sunday)
+4. **Division Grouping**: Prefers placing a division's games close together on a night
 
-**Recommendation**: Enable all distribution rules for fairness.
+**Recommendation**: Enable the balance rules for fairness.
 
 ### Step 9: Configure Team Restrictions (Optional)
 
-Add restrictions for specific teams:
+Add restrictions for specific teams (Constraints tab, **Team Restrictions**):
 
-1. Click **Add Restriction**
-2. Select restriction type:
-   - **Back-to-Back Avoidance**: Teams that shouldn't play consecutive time slots
-   - **Overlap Avoidance**: Teams that shouldn't play at the same time
+1. Click **Add Team Restriction**
+2. Choose the restriction type:
+   - **Back-to-Back**: Teams that shouldn't play on consecutive days
+   - **Overlap**: Teams that shouldn't play at the same time, with an optional **Buffer Time (minutes)**
 3. Select the teams affected
-4. Add reason (optional)
 
 **Use Cases**:
 
@@ -200,11 +205,9 @@ Add restrictions for specific teams:
 
 ### Step 10: Save Configuration
 
-1. Click **Save Configuration** at the bottom
-2. Optionally, save as a preset for future use:
-   - Click **Save as Preset**
-   - Enter preset name (e.g., "Spring 2024 League")
-   - Add description
+Click **Save Configuration** at the bottom of a tab. A configuration must be saved before it can be generated, validated or exported.
+
+To reuse a configuration for another season, use **Clone Configuration**, or **Export Configuration (JSON)** and **Import Configuration** later. There is no separate "save as preset" feature; the built-in presets are the three templates listed under Quick Start.
 
 ## Generating a Schedule
 
@@ -212,12 +215,9 @@ Add restrictions for specific teams:
 
 Before generating, the system validates your configuration:
 
-1. Go to the **Generate** tab
+1. Go to the **Generate Schedule** tab
 2. Click **Validate Configuration**
-3. Review any warnings or errors:
-   - ✅ Green: Configuration is valid
-   - ⚠️ Yellow: Warnings (generation may still work)
-   - ❌ Red: Errors (must fix before generating)
+3. Review any warnings or errors (warnings, such as "capacity is tight", do not block generation; errors must be fixed first)
 
 **Common Validation Issues**:
 
@@ -233,10 +233,10 @@ Before generating, the system validates your configuration:
 3. Monitor progress:
    - Progress bar shows completion percentage
    - Status text shows current phase:
+     - "Validating configuration..."
      - "Generating matchups..."
      - "Allocating time slots..."
-     - "Validating constraints..."
-   - Games scheduled counter updates in real-time
+   - Games scheduled counter and estimated time remaining update as the run progresses
 
 ### Generation Time
 
@@ -246,14 +246,14 @@ Typical generation times:
 - Medium league (4-6 divisions, 6-8 teams each): 30-90 seconds
 - Large league (6+ divisions, 8+ teams each): 1-3 minutes
 
-**Note**: Complex constraints may increase generation time.
+**Note**: Complex constraints may increase generation time. A run is stopped after the Maximum Generation Time setting (300 seconds by default).
 
 ### Canceling Generation
 
 If generation is taking too long:
 
 1. Click **Cancel Generation** button
-2. System will stop and clean up partial results
+2. The system will stop and discard the run (nothing is saved)
 3. Review configuration and try again with adjusted settings
 
 ### Generation Success
@@ -263,7 +263,8 @@ When generation completes successfully:
 1. Progress bar reaches 100%
 2. Schedule preview appears automatically
 3. Statistics panel shows schedule details
-4. Action buttons become available
+4. Action buttons become available (Export CSV, Export XLSX, Import to SportsPress, Generate New Schedule)
+5. The schedule is kept as a draft for the configuration, so it survives a page reload until it is imported or discarded
 
 ### Generation Failure
 
@@ -383,39 +384,34 @@ The importer automatically maps schedule data to SportsPress:
 
 ### Conflict Detection
 
-Before importing, the system checks for conflicts:
+During import the importer checks for existing SportsPress events that match a game (same date and teams). You choose what happens to them in the import dialog.
 
-1. Click **Check for Conflicts** (optional but recommended)
-2. System scans for existing SportsPress events with:
-   - Same date and time
-   - Same teams
-   - Same venue
-3. Conflict report shows:
-   - Number of conflicts found
-   - Details of each conflict
-   - Recommended action
+### Import Options
 
-### Conflict Resolution Options
+The **Import to SportsPress** dialog offers:
 
-Choose how to handle conflicts:
-
-1. **Skip Conflicting Events** (default, safest)
+1. **Skip existing events** (default, safest)
    - Imports only non-conflicting games
    - Leaves existing events unchanged
    - Shows summary of skipped events
 
-2. **Overwrite Conflicting Events**
+2. **Overwrite existing events**
    - Updates existing events with new data
    - Use with caution
    - Recommended only if regenerating same schedule
+
+3. **Event Status**: the status the created events get
+4. **League (Optional)** and **Season (Optional)**: assigned to the created events
+5. **Preview import without creating events**: a dry run
+6. **Auto-create placeholder teams**: creates placeholder teams for any placeholder names in the schedule
 
 **Recommendation**: Use "Skip" unless you're certain you want to overwrite.
 
 ### Starting Import
 
 1. Click **Import to SportsPress**
-2. Confirm conflict resolution choice
-3. Monitor import progress:
+2. Choose the options above and start the import
+3. Monitor import progress (the import runs in chunks):
    - Progress bar shows completion
    - Counter shows events imported
    - Errors displayed in real-time
@@ -483,7 +479,7 @@ Two export formats available:
 
 1. After generation, click **Export CSV** or **Export XLSX**
 2. File downloads automatically
-3. Filename format: `schedule-YYYY-MM-DD-HHMMSS.csv/xlsx`
+3. Filenames look like `schedule_YYYY-MM-DD_HH-MM-SS-<random>.csv` and `schedule-YYYY-MM-DD-HHMMSS-<random>.xlsx`
 
 ### Filtering Before Export
 
@@ -491,31 +487,31 @@ Export only specific games:
 
 1. Use filter controls:
    - **Division**: Select specific division
-   - **Team**: Select specific team
-   - **Venue**: Select specific venue
-   - **Date Range**: Select start and end dates
+   - **From Date** / **To Date**: Select the date range
 2. Click **Export CSV** or **Export XLSX**
 3. Only filtered games are exported
 
 **Use Cases**:
 
 - Export schedule for single division
-- Export games for specific team
-- Export games at specific venue
 - Export games for specific date range
 
 ### Export Contents
 
-Exported files include:
+CSV files include these columns:
 
 - **Date**: Game date (YYYY-MM-DD format)
-- **Time**: Game start time (HH:MM format)
-- **Home Team**: Home team name
-- **Away Team**: Away team name
-- **Venue**: Venue name
-- **Division**: Division name
-- **Inter-Division**: Flag (Yes/No)
-- **Match Length**: Duration in minutes
+- **Start Time** and **End Time**
+- **Duration (min)**
+- **Home Team** and **Away Team**
+- **Venue**
+- **Division**
+- **Home/Away**
+- **Inter-Division**: Flag
+- **Week**
+- **Is Makeup** and **Original Date**: kept for compatibility; the generator no longer schedules makeup games, so these are empty
+
+The XLSX export carries the same information in a formatted workbook.
 
 ### Opening Exports
 
@@ -570,7 +566,7 @@ Exported files include:
 
 **Solutions**:
 
-1. Increase max generation time in SPAT settings
+1. Increase the Maximum Generation Time on the Schedule Generator tab of Settings → SportsPress Admin Tools
 2. Simplify configuration:
    - Reduce number of divisions
    - Reduce games per team
@@ -733,7 +729,7 @@ Exported files include:
 If you continue to experience issues:
 
 1. **Check Debug Log**:
-   - Enable debug logging in SPAT settings
+   - Enable debug logging on the Schedule Generator tab of Settings → SportsPress Admin Tools
    - Check WordPress debug.log file
    - Look for SPSG-related errors
 
@@ -757,7 +753,7 @@ If you continue to experience issues:
 ### Configuration
 
 1. **Start Simple**: Begin with basic configuration, add complexity gradually
-2. **Use Presets**: Save working configurations as presets for reuse
+2. **Reuse Configurations**: Clone or export working configurations for reuse
 3. **Test Small**: Test with small league first, then scale up
 4. **Validate Early**: Run validation before spending time on detailed config
 5. **Document Decisions**: Add notes/reasons for restrictions and rules
@@ -803,38 +799,27 @@ If you continue to experience issues:
 
 ### Keyboard Shortcuts
 
-- **Ctrl/Cmd + S**: Save configuration
-- **Ctrl/Cmd + G**: Generate schedule (when on Generate tab)
-- **Ctrl/Cmd + E**: Export CSV
-- **Esc**: Cancel generation (when generating)
+- **Esc**: Close the import dialog or the configuration import preview
 
 ### Configuration Limits
 
-- **Maximum Divisions**: 20
-- **Maximum Teams per Division**: 50
-- **Maximum Venues**: 30
-- **Maximum Time Slots per Day**: 20
-- **Maximum Blackout Dates**: 100
-- **Maximum Team Restrictions**: 50
-- **Maximum Generation Time**: 600 seconds (configurable)
+The plugin does not enforce limits on the number of divisions, teams, venues, time slots or blackout dates. A season may span at most 1500 days, and Maximum Generation Time is limited to 60-3600 seconds.
 
 ### File Locations
 
 - **Configuration Storage**: WordPress options table
-- **Temporary Schedules**: WordPress transients (1 hour expiry)
-- **Export Files**: Browser downloads folder
+- **Generated Schedule Drafts**: WordPress options (`spsg_schedule_*`), one current draft per configuration
+- **Export Files**: generated in the uploads folder under `spsg-exports/`, cleaned up by a scheduled task, and downloaded through the browser
 - **Debug Logs**: `wp-content/debug.log`
 
 ### Support Resources
 
 - **Documentation**: `/wp-content/plugins/sportspress-schedule-generator/docs/`
-- **GitHub**: [Repository URL]
-- **Support Email**: [Support Email]
-- **WordPress.org**: [Plugin Page URL]
+- **GitHub**: the project's GitHub repository (issues and releases)
 
 ---
 
-**Version**: 1.0.0 (Phase 3)  
+**Version**: written for the Phase 3 release; kept current with the plugin  
 **Last Updated**: 2024  
 **Plugin**: SportsPress Schedule Generator  
 **Parent Plugin**: SportsPress Admin Tools

@@ -5,7 +5,7 @@ Requires at least: 5.0
 Tested up to: 6.9
 Requires PHP: 8.1
 Requires Plugins: sportspress-admin-tools
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,6 +49,9 @@ Payments are matched to on-hold WooCommerce orders by: (1) an order number in th
 Unmatched payments appear in WooCommerce → e-Transfer Webhooks where you can manually match them to orders or hide false positives.
 
 == Changelog ==
+
+= 1.2.1 =
+* Documentation: README and readme corrected against the current code (order-number matching is now listed ahead of email and name matching).
 
 = 1.2.0 =
 * New: the FreeScout ticket sidebar shows a customer's unmatched e-Transfers with their likely orders, and an agent can match one from the ticket (with an explicit confirmation when the amounts differ). It runs the same manual match as the admin screen.

@@ -5,8 +5,9 @@
  * Automatically discounts a product tagged "Late Registration" as the season
  * it belongs to progresses: price = regular_price * (games remaining / total
  * games), counted from the real, already-generated schedule rather than any
- * manually-maintained counter. Never discounts a season with no schedule yet
- * (proration = 1.0), and never lets a fully-elapsed season's product go to
+ * manually-maintained counter. Until that schedule covers the season's last
+ * night, an admin-entered game-night calendar (SPPR_Proration_Calendar) is
+ * used instead. Never discounts a season with neither (proration = 1.0), and never lets a fully-elapsed season's product go to
  * $0 -- it floors at one game's worth.
  *
  * "Games" here means distinct scheduled DATES, not sp_event post count: on
@@ -46,6 +47,7 @@ class SPPR_Prorated_Pricing {
 	const CACHE_TTL = HOUR_IN_SECONDS;
 
 	public function __construct() {
+		SPPR_Proration_Cache::register();
 		add_filter( 'woocommerce_product_get_price', array( $this, 'filter_price' ), 10, 2 );
 		add_filter( 'woocommerce_product_get_sale_price', array( $this, 'filter_sale_price' ), 10, 2 );
 		add_filter( 'woocommerce_product_variation_get_price', array( $this, 'filter_price' ), 10, 2 );
@@ -137,48 +139,63 @@ class SPPR_Prorated_Pricing {
 	 * @param string $season_code e.g. "W2026-27".
 	 * @return float
 	 */
-	private function proration_for_season( $season_code ) {
-		$cache_key = 'sppr_proration_' . hash( 'sha256', $season_code ) . '_' . current_time( 'Y-m-d' );
+	public function proration_for_season( $season_code ) {
+		// Hashed whole: a readable key would exceed WordPress's 172-char transient name limit.
+		$cache_key = 'sppr_proration_' . hash(
+			'sha256',
+			$season_code . '|' . current_time( 'Y-m-d' ) . '|' . SPPR_Proration_Calendar::cache_token( $season_code ) . '|' . SPPR_Proration_Cache::version()
+		);
 		$cached    = get_transient( $cache_key );
 		if ( false !== $cached ) {
 			return (float) $cached;
 		}
 
-		$proration = $this->compute_proration( $season_code );
+		$proration = $this->describe_season( $season_code )['proration'];
 		set_transient( $cache_key, $proration, self::CACHE_TTL );
 		return $proration;
 	}
 
-	private function compute_proration( $season_code ) {
-		$term = get_term_by( 'name', $season_code, 'sp_season' );
-		if ( ! $term || is_wp_error( $term ) ) {
-			// No such season term exists at all -- never discount blind.
-			return 1.0;
-		}
-
-		$dates = $this->distinct_event_dates( $term->term_id );
-		$total = count( $dates );
+	/**
+	 * What a season is priced from right now. The price and the admin preview
+	 * both read this, so they cannot disagree.
+	 *
+	 * Source is the admin's game-night calendar while it is configured and the
+	 * SportsPress schedule is empty or does not yet reach the calendar's last
+	 * night; otherwise the schedule; otherwise none (proration 1.0, never
+	 * discount blind). A date counts as remaining when it is today or later; a
+	 * finished season floors at one date's worth rather than $0.
+	 *
+	 * @param string $season_code e.g. "W2026-27".
+	 * @return array{source:string,total:int,remaining:int,proration:float}
+	 */
+	public function describe_season( $season_code ) {
+		$pick  = SPPR_Proration_Calendar::select( $season_code, $this->distinct_event_dates( $season_code ) );
+		$total = count( $pick['dates'] );
 		if ( 0 === $total ) {
-			// The season's schedule hasn't been generated/published yet.
-			return 1.0;
+			return array(
+				'source'    => 'none',
+				'total'     => 0,
+				'remaining' => 0,
+				'proration' => 1.0,
+			);
 		}
 
 		$today     = current_time( 'Y-m-d' );
 		$remaining = count(
 			array_filter(
-				$dates,
+				$pick['dates'],
 				function ( $date ) use ( $today ) {
 					return $date >= $today;
 				}
 			)
 		);
 
-		if ( $remaining > 0 ) {
-			return $remaining / $total;
-		}
-
-		// The season is over: floor at one game's worth rather than $0.
-		return 1 / $total;
+		return array(
+			'source'    => $pick['source'],
+			'total'     => $total,
+			'remaining' => $remaining,
+			'proration' => (float) ( $remaining > 0 ? $remaining / $total : 1 / $total ),
+		);
 	}
 
 	/**
@@ -198,11 +215,15 @@ class SPPR_Prorated_Pricing {
 	 * both the total and (for a season still in progress) the remaining
 	 * count it most needs to be right for.
 	 *
-	 * @param int $term_id sp_season term id (the REGULAR season, not its
-	 *                      "... Playoffs" child).
+	 * @param string $season_code Regular season code (not its "... Playoffs"
+	 *                            child); no such sp_season term means no dates.
 	 * @return string[] Sorted-by-nothing-in-particular list of 'Y-m-d' dates.
 	 */
-	private function distinct_event_dates( $term_id ) {
+	private function distinct_event_dates( $season_code ) {
+		$term = get_term_by( 'name', $season_code, 'sp_season' );
+		if ( ! $term || is_wp_error( $term ) ) {
+			return array();
+		}
 		$ids = get_posts(
 			array(
 				'post_type'              => 'sp_event',
@@ -216,7 +237,7 @@ class SPPR_Prorated_Pricing {
 					array(
 						'taxonomy'         => 'sp_season',
 						'field'            => 'term_id',
-						'terms'            => $term_id,
+						'terms'            => $term->term_id,
 						'include_children' => false,
 					),
 				),

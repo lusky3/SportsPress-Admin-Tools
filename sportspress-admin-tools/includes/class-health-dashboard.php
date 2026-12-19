@@ -126,6 +126,14 @@ class SPAT_Health_Dashboard {
 				'name' => 'Score Sheets',
 				'module' => 'score_sheets',
 			),
+			'sportspress-player-app/sportspress-player-app.php' => array(
+				'name' => 'Player App',
+				'module' => 'player_app',
+			),
+			'sportspress-freescout-bridge/sportspress-freescout-bridge.php' => array(
+				'name' => 'FreeScout Bridge',
+				'module' => 'freescout_bridge',
+			),
 		);
 
 		$child_plugins = $this->merge_registered_plugins( $child_plugins );

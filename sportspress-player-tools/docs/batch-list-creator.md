@@ -88,12 +88,12 @@ Configure which metadata to show on the frontend:
 **Performance:**
 
 - Dynamically loaded from SportsPress (e.g., G, A, PIM, GA)
-- Default: G, A, PIM checked
+- Pre-checked: those marked visible in SportsPress (`sp_visible`)
 
 **Statistics:**
 
 - Dynamically loaded from SportsPress (e.g., GAA, P, GP)
-- Default: P, GP checked
+- Pre-checked: those marked visible in SportsPress (`sp_visible`)
 
 #### Team & Player Matching
 
@@ -118,8 +118,8 @@ Click "Create Player Lists" to process the batch.
 ### Team Attachment
 
 - New lists are automatically attached to their team records
-- Previous list attachments are removed
-- Only one list per team is attached at a time
+- The list is appended to the team's `sp_list` meta; existing attachments are kept
+- A team can therefore have several lists attached
 
 ### Update Mode
 
@@ -128,8 +128,9 @@ When updating existing lists:
 1. Finds list matching team AND season
 2. Removes all existing players from the list
 3. Adds new players from CSV
-4. Preserves list settings and metadata
+4. Rewrites the list's display columns, format, order-by and order from the form (it does not keep the old settings)
 5. If no matching list found, creates new one
+6. Lists currently being edited by another admin (post lock) are skipped and reported in the notice afterward
 
 ### Season Management
 
@@ -174,9 +175,8 @@ Created lists include:
 
 ### Team Attachment
 
-- Team's `sp_list` meta field points to the list
-- Previous `sp_list` value is removed
-- Only one active list per team
+- The list ID is appended to the team's `sp_list` meta (multi-value)
+- Previous `sp_list` values are kept
 
 ## Troubleshooting
 

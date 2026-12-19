@@ -28,6 +28,8 @@ The Schedule Generator provides two different methods for importing teams from S
 3. Multiple division blocks are created automatically
 4. Each division is populated with its teams from SportsPress
 
+**Note:** the imported divisions replace the configuration's existing divisions, and the configuration is saved immediately (a league with no child divisions is imported as a single division).
+
 ### 2. Load from SportsPress (Individual Division)
 
 **Location:** Within each division block

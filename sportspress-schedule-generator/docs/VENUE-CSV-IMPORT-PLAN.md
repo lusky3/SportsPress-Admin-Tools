@@ -1,5 +1,7 @@
 # Venue CSV Import Feature - Implementation Plan
 
+> **Historical plan.** The feature has shipped; the "Current Status", "In Progress" and "Remaining Implementation Tasks" sections below are the original plan, not the current state. What exists now: the **Import Venue Schedule from CSV** section on the **Venues & Times** tab (`includes/class-admin-renderer.php`), the `spsg_upload_venue_csv` and `spsg_import_venue_schedule` AJAX actions (`includes/class-admin-ajax.php`), `SPSG_Venue_Schedule_Importer` (`includes/class-venue-schedule-importer.php`), and the `venue_date_availability` configuration property. There is no `spsg_preview_venue_schedule` action. The dated, separate `docs/VENUE-CSV-FORMAT.md` was never written; the format is documented on the Venues & Times tab itself.
+
 ## Overview
 
 Allow importing week-by-week venue availability from CSV files to handle dynamic venue schedules where venues and time slots change weekly.
@@ -130,7 +132,7 @@ Week Start Date,Venue Name,Time Slots
 
 **Supported Time Slot Formats**:
 
-- Range: `18:00-23:00` (generates hourly slots: 18:00, 19:00, 20:00, 21:00, 22:00)
+- Range: `18:00-23:00` (generates hourly slots from the start up to, but not including, the end: 18:00, 19:00, 20:00, 21:00, 22:00)
 - List: `18:00, 19:00, 20:00` (explicit slots)
 - Single: `18:00` (single slot)
 
@@ -139,7 +141,7 @@ Week Start Date,Venue Name,Time Slots
 - Week Start Date must be in YYYY-MM-DD format
 - Week automatically extends 6 days (7-day week)
 - Venue names are matched case-insensitively
-- Duplicate entries for same week/venue will merge time slots
+- Re-importing a week that is already stored for a venue replaces that week's range instead of adding a duplicate
 
 ### 6. UI Mockup
 

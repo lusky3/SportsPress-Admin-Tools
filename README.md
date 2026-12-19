@@ -23,6 +23,9 @@ The project follows a **Parent-Child Plugin Architecture**:
 - **[Events Manager](./sportspress-events-manager)**: Bulk import events from XLSX and auto-generate calendars/league tables.
 - **[Schedule Generator](./sportspress-schedule-generator)**: Advanced tools for generating complex league schedules.
 - **[League Manager](./sportspress-league-manager)**: Task-oriented admin interface for league managers — dashboard, roster uploads, fee tracking, and health checks.
+- **[Score Sheets](./sportspress-score-sheets)**: Read photos of hand-filled score sheets into SportsPress events through a pluggable recognition step and a review screen.
+- **[Player App](./sportspress-player-app)**: Installable player and game-night app ("My ARL" at `/my-arl/` by default) with schedule, availability, spare calls and a calendar feed.
+- **[FreeScout Bridge](./sportspress-freescout-bridge)**: Signed REST API and event outbox that connect a FreeScout helpdesk to the league (moved out of Admin Tools in 1.3.0).
 
 ## 🚀 Getting Started
 

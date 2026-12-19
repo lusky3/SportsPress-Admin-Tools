@@ -1,0 +1,54 @@
+{
+  "_UnsentElsewhere-_UXzjfSt.js": {
+    "file": "assets/UnsentElsewhere-_UXzjfSt.js",
+    "name": "UnsentElsewhere",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "index.html": {
+    "file": "assets/index-DDG8CN82.js",
+    "name": "index",
+    "src": "index.html",
+    "isEntry": true,
+    "dynamicImports": [
+      "src/screens/Keep.tsx",
+      "src/screens/KeepGame.tsx"
+    ],
+    "css": [
+      "assets/index-BE4SAQ2o.css"
+    ],
+    "assets": [
+      "assets/barlow-condensed-latin-800-italic-Cnej2eWp.woff2",
+      "assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+    ]
+  },
+  "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2": {
+    "file": "assets/inter-latin-wght-normal-Dx4kXJAl.woff2",
+    "src": "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"
+  },
+  "node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2": {
+    "file": "assets/barlow-condensed-latin-800-italic-Cnej2eWp.woff2",
+    "src": "node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2"
+  },
+  "src/screens/Keep.tsx": {
+    "file": "assets/Keep-DSPofmEw.js",
+    "name": "Keep",
+    "src": "src/screens/Keep.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_UnsentElsewhere-_UXzjfSt.js"
+    ]
+  },
+  "src/screens/KeepGame.tsx": {
+    "file": "assets/KeepGame-BreCKg4m.js",
+    "name": "KeepGame",
+    "src": "src/screens/KeepGame.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_UnsentElsewhere-_UXzjfSt.js"
+    ]
+  }
+}

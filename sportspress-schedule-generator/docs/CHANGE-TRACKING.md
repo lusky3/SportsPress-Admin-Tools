@@ -168,6 +168,8 @@ The system intelligently formats different data types for display:
 
 ### Complex Data
 
+Fields with no special formatting (for example Distribution Rules or Team Restrictions) are summarised as `(complex data: N items)`, and an unset value is shown as `(empty)`.
+
 ```php
 // Home/Away Preferences
 'old_value' => '2 teams with home venue preferences'
@@ -329,7 +331,7 @@ function spsg_recent_changes_widget() {
 ### Database Location
 
 - **Option Name:** `spsg_configuration_changes`
-- **Type:** WordPress option (serialized array)
+- **Type:** WordPress option (serialized array, not autoloaded)
 - **Structure:** Nested array keyed by configuration ID
 
 ### Storage Limits
@@ -387,7 +389,7 @@ foreach ($old_configs as $config_id) {
 - Uses WordPress user system
 - Respects user permissions
 - Only logged-in users can make changes
-- System changes attributed to user ID 0
+- Changes with no user (user ID 0) are shown as "System"
 
 ### Data Privacy
 
@@ -439,13 +441,12 @@ if (empty($history)) {
 // Older changes are automatically removed
 ```
 
-### User Name Shows "Unknown User"
+### User Name Shows "Unknown User" or "System"
 
 **Possible causes:**
 
-- User account was deleted
-- Change made by system (user_id = 0)
-- Database inconsistency
+- "Unknown User": the user account that made the change was deleted
+- "System": the change was recorded with no user (user_id = 0)
 
 ```php
 // Check user existence

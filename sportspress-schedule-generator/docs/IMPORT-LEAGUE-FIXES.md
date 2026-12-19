@@ -1,5 +1,7 @@
 # Import League Structure and Load from SportsPress Fixes
 
+> **Historical record.** This describes a past fix. The AJAX handlers it mentions (`spsg_import_league`, `spsg_save_imported_league`) are now registered in `SPSG_Admin_Ajax` (`includes/class-admin-ajax.php`), not `class-admin.php`, and the page scripts live in `assets/js/` (`admin-ui.js`). The "Select2" references below predate the switch to Slim Select; the setting key `spat_use_select2` now enables Slim Select. The behaviour described (save imported divisions through AJAX, then reload the page) is unchanged.
+
 ## Issues Fixed
 
 ### 1. Import League Structure Only Adding Child Leagues
