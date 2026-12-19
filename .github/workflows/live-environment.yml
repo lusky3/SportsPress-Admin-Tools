@@ -50,6 +50,10 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           tools: wp-cli
+          # WooCommerce (11.x) no longer boots inside setup-php's default 128M
+          # CLI limit: wp-cli dies mid-bootstrap and the smoke scripts then see
+          # WooCommerce/SPPR as "not loaded".
+          ini-values: memory_limit=512M
 
       - name: Install WordPress + SportsPress + WooCommerce + this repo's plugins
         env:
