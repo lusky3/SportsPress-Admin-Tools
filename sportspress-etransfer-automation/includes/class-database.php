@@ -14,6 +14,9 @@ class SPET_Database {
 	/** Result value written by hide_etransfer_log(). */
 	const HIDDEN_STATUS = 'Hidden from management';
 
+	/** SQL LIKE pattern matching HIDDEN_STATUS and any suffix, for NOT LIKE filters. */
+	const HIDDEN_STATUS_PATTERN = 'Hidden%';
+
 	/*
 	 * Canonical `result` strings for every outcome that needs a human to look at
 	 * the payment.
@@ -191,7 +194,7 @@ class SPET_Database {
 			ORDER BY timestamp DESC
 			LIMIT %d";
 
-		$params = array_merge( array( 'Hidden%' ), $review_params, array( intval( $limit ) ) );
+		$params = array_merge( array( self::HIDDEN_STATUS_PATTERN ), $review_params, array( intval( $limit ) ) );
 
 		return $wpdb->get_results( $wpdb->prepare( $sql, $params ) );
 	}
@@ -226,7 +229,7 @@ class SPET_Database {
 			ORDER BY timestamp DESC, id DESC
 			LIMIT %d";
 
-		$params = array_merge( $emails, array( 'Hidden%' ), $review_params, array( intval( $limit ) ) );
+		$params = array_merge( $emails, array( self::HIDDEN_STATUS_PATTERN ), $review_params, array( intval( $limit ) ) );
 
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $params ) );
 		return is_array( $rows ) ? $rows : array();
@@ -268,7 +271,7 @@ class SPET_Database {
 			ORDER BY timestamp DESC, id DESC
 			LIMIT %d";
 
-		$params = array_merge( array( 'Hidden%' ), $review_params, $match_params, array( intval( $limit ) ) );
+		$params = array_merge( array( self::HIDDEN_STATUS_PATTERN ), $review_params, $match_params, array( intval( $limit ) ) );
 
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $params ) );
 		return is_array( $rows ) ? $rows : array();
@@ -313,7 +316,7 @@ class SPET_Database {
 			LIMIT %d";
 
 		$params = array_merge(
-			array( 'Hidden%' ),
+			array( self::HIDDEN_STATUS_PATTERN ),
 			$review_params,
 			array( (float) $amount - 0.0101, (float) $amount + 0.0101, (string) $from, (string) $to ),
 			$order_params,
@@ -339,7 +342,7 @@ class SPET_Database {
 			AND result NOT LIKE %s
 			AND $review_sql";
 
-		$params = array_merge( array( 'Hidden%' ), $review_params );
+		$params = array_merge( array( self::HIDDEN_STATUS_PATTERN ), $review_params );
 
 		return $wpdb->get_var( $wpdb->prepare( $sql, $params ) );
 	}

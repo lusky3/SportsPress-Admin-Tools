@@ -223,6 +223,7 @@ require_once __DIR__ . '/../includes/class-waitlist-claim.php';
 require_once __DIR__ . '/../includes/class-waitlist-offer.php';
 require_once __DIR__ . '/../includes/class-waitlist-expiry.php';
 require_once __DIR__ . '/../includes/class-freescout-waitlist.php';
+require_once __DIR__ . '/../includes/class-freescout-waitlist-entries.php';
 
 $passed = 0;
 $failed = 0;

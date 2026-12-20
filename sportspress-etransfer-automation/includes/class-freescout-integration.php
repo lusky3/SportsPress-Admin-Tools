@@ -14,6 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class SPET_FreeScout_Integration {
 
+	/** MySQL DATETIME format used for the order-time window bounds. */
+	const DATETIME_FORMAT  = 'Y-m-d H:i:s';
+
 	const TRANSFER_LIMIT   = 20;
 	const ORDER_LIMIT      = 20;
 	const MATCH_LIMIT      = 5;
@@ -154,10 +157,10 @@ class SPET_FreeScout_Integration {
 	private static function possible_matches( float $total, int $order_ts ): array {
 		$rows = SPET_Database::get_unmatched_logs_in_window(
 			$total,
-			gmdate( 'Y-m-d H:i:s', $order_ts - self::WINDOW_BEFORE ),
-			gmdate( 'Y-m-d H:i:s', $order_ts + self::WINDOW_AFTER ),
+			gmdate( self::DATETIME_FORMAT, $order_ts - self::WINDOW_BEFORE ),
+			gmdate( self::DATETIME_FORMAT, $order_ts + self::WINDOW_AFTER ),
 			self::CANDIDATE_CAP,
-			gmdate( 'Y-m-d H:i:s', $order_ts )
+			gmdate( self::DATETIME_FORMAT, $order_ts )
 		);
 
 		$distance = array();

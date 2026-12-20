@@ -167,10 +167,37 @@ class SPFB_REST {
 	 */
 	private static function read_emails( $body ) {
 		$list = is_array( $body ) && isset( $body['emails'] ) ? $body['emails'] : null;
-		if ( ! is_array( $list ) || array_values( $list ) !== $list || array() === $list || count( $list ) > self::MAX_RAW_EMAILS ) {
+		if ( ! self::is_valid_list( $list ) ) {
 			return self::bad_request( sprintf( 'An "emails" list of 1 to %d addresses is required.', self::MAX_EMAILS ) );
 		}
 
+		$read  = self::normalise_list( $list );
+		$error = self::list_error( $read );
+		return $error ?? array(
+			'emails'  => array_values( $read['emails'] ),
+			'ignored' => $read['ignored'],
+		);
+	}
+
+	/**
+	 * Whether the decoded `emails` value is a non-empty JSON list of at most
+	 * MAX_RAW_EMAILS entries.
+	 *
+	 * @param mixed $list Decoded `emails` value.
+	 * @return bool
+	 */
+	private static function is_valid_list( $list ): bool {
+		return is_array( $list ) && array_values( $list ) === $list && array() !== $list && count( $list ) <= self::MAX_RAW_EMAILS;
+	}
+
+	/**
+	 * Normalise every entry, keyed by address so duplicates collapse with the
+	 * order kept, and collect the indexes of the entries that were skipped.
+	 *
+	 * @param array $list A list passing is_valid_list().
+	 * @return array{emails: array<string, string>, ignored: int[]}
+	 */
+	private static function normalise_list( array $list ): array {
 		$emails  = array();
 		$ignored = array();
 		foreach ( $list as $index => $raw ) {
@@ -181,17 +208,26 @@ class SPFB_REST {
 			}
 			$emails[ $email ] = $email;
 		}
-
-		if ( in_array( 0, $ignored, true ) ) {
-			return self::bad_request( 'emails[0] (the primary address) is not a valid email address.' );
-		}
-		if ( count( $emails ) > self::MAX_EMAILS ) {
-			return self::bad_request( sprintf( 'At most %d distinct email addresses can be looked up at once.', self::MAX_EMAILS ) );
-		}
 		return array(
-			'emails'  => array_values( $emails ),
+			'emails'  => $emails,
 			'ignored' => $ignored,
 		);
+	}
+
+	/**
+	 * The 400 for an invalid primary address or too many distinct addresses.
+	 *
+	 * @param array{emails: array<string, string>, ignored: int[]} $read Result of normalise_list().
+	 * @return WP_Error|null Null when the list is acceptable.
+	 */
+	private static function list_error( array $read ): ?WP_Error {
+		if ( in_array( 0, $read['ignored'], true ) ) {
+			return self::bad_request( 'emails[0] (the primary address) is not a valid email address.' );
+		}
+		if ( count( $read['emails'] ) > self::MAX_EMAILS ) {
+			return self::bad_request( sprintf( 'At most %d distinct email addresses can be looked up at once.', self::MAX_EMAILS ) );
+		}
+		return null;
 	}
 
 	/**
@@ -273,11 +309,9 @@ class SPFB_REST {
 			return $verified;
 		}
 
-		if ( SPFB_Signed_Request::rate_limited( 'spat_rl_freescout_', 60 ) ) {
-			return new WP_Error( 'spat_freescout_rate_limited', 'Too many requests.', array( 'status' => 429 ) );
-		}
-
-		return true;
+		return SPFB_Signed_Request::rate_limited( 'spat_rl_freescout_', 60 )
+			? new WP_Error( 'spat_freescout_rate_limited', 'Too many requests.', array( 'status' => 429 ) )
+			: true;
 	}
 
 	/**
