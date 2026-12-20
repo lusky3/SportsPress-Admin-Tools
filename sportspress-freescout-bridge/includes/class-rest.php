@@ -12,6 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * @SuppressWarnings(PHPMD.StaticAccess)
+ */
 class SPFB_REST {
 
 	const SECRET_OPTION = 'spat_freescout_secret';

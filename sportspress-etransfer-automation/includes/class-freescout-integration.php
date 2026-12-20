@@ -12,6 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * @SuppressWarnings(PHPMD.StaticAccess)
+ */
 class SPET_FreeScout_Integration {
 
 	/** MySQL DATETIME format used for the order-time window bounds. */
