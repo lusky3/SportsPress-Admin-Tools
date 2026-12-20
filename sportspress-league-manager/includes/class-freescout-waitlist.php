@@ -48,15 +48,19 @@ class SPLM_FreeScout_Waitlist {
 	/**
 	 * Build sections.waitlist.
 	 *
-	 * @param int[]  $player_ids Resolved player ids (unused).
-	 * @param string $email      Lower-cased customer email.
+	 * Entries under any of the customer's addresses, each once. Each names
+	 * the address and registrant it is under, since one customer's addresses
+	 * can hold entries for different people (a parent and a child).
+	 *
+	 * @param int[]    $player_ids Resolved player ids (unused).
+	 * @param string[] $emails     The customer's lower-cased addresses.
 	 * @return array
 	 */
-	public static function waitlist_section( array $player_ids, string $email ): array {
+	public static function waitlist_section( array $player_ids, array $emails ): array {
 		unset( $player_ids );
 
-		$rows = SPLM_Waitlist_Database::find_for_email_with_statuses(
-			$email,
+		$rows = SPLM_Waitlist_Database::find_for_emails_with_statuses(
+			$emails,
 			array(
 				SPLM_Waitlist_Database::STATUS_QUEUED,
 				SPLM_Waitlist_Database::STATUS_OFFERED,
@@ -76,6 +80,8 @@ class SPLM_FreeScout_Waitlist {
 				'offered_at' => self::iso( $row->offered_at ),
 				'expires_at' => self::iso( $row->expires_at ),
 				'has_target' => (int) $row->target_product_id > 0,
+				'email'      => (string) $row->email,
+				'name'       => (string) $row->name,
 			);
 		}
 
@@ -94,21 +100,16 @@ class SPLM_FreeScout_Waitlist {
 	public static function offer_action( array $params, bool $dry_run, $actor, array $actor_info ) {
 		unset( $actor, $actor_info );
 
-		$input = self::read_offer_input( $params );
-		if ( is_wp_error( $input ) ) {
-			return $input;
+		$prepared = SPLM_FreeScout_Waitlist_Entries::for_offer( $params, false );
+		if ( is_wp_error( $prepared ) ) {
+			return $prepared;
 		}
-		$row = self::entry_for_offer( $input['id'], false );
-		if ( is_wp_error( $row ) ) {
-			return $row;
-		}
+		$input = $prepared['input'];
+		$row   = $prepared['row'];
 
-		$result = null;
-		if ( ! $dry_run ) {
-			$result = SPLM_Waitlist_Offer::offer( $input['id'], $input['hours'], $input['message'] );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
+		$result = $dry_run ? null : SPLM_Waitlist_Offer::offer( $input['id'], $input['hours'], $input['message'] );
+		if ( is_wp_error( $result ) ) {
+			return $result;
 		}
 
 		return array(
@@ -137,21 +138,16 @@ class SPLM_FreeScout_Waitlist {
 		// Everything that can be refused is refused before the old offer is
 		// withdrawn, so a bad window or message never costs the player their
 		// current offer.
-		$input = self::read_offer_input( $params );
-		if ( is_wp_error( $input ) ) {
-			return $input;
+		$prepared = SPLM_FreeScout_Waitlist_Entries::for_offer( $params, true );
+		if ( is_wp_error( $prepared ) ) {
+			return $prepared;
 		}
-		$row = self::entry_for_offer( $input['id'], true );
-		if ( is_wp_error( $row ) ) {
-			return $row;
-		}
+		$input = $prepared['input'];
+		$row   = $prepared['row'];
 
-		$result = null;
-		if ( ! $dry_run ) {
-			$result = self::withdraw_then_offer( $input );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
+		$result = $dry_run ? null : self::withdraw_then_offer( $input );
+		if ( is_wp_error( $result ) ) {
+			return $result;
 		}
 
 		return array(
@@ -178,7 +174,7 @@ class SPLM_FreeScout_Waitlist {
 	public static function withdraw_action( array $params, bool $dry_run, $actor, array $actor_info ) {
 		unset( $actor, $actor_info );
 
-		$row = self::entry_with_status( $params, SPLM_Waitlist_Database::STATUS_OFFERED, 'Only an offered entry can be withdrawn.' );
+		$row = SPLM_FreeScout_Waitlist_Entries::entry_with_status( $params, SPLM_Waitlist_Database::STATUS_OFFERED, 'Only an offered entry can be withdrawn.' );
 		if ( is_wp_error( $row ) ) {
 			return $row;
 		}
@@ -212,7 +208,7 @@ class SPLM_FreeScout_Waitlist {
 	public static function remove_action( array $params, bool $dry_run, $actor, array $actor_info ) {
 		unset( $actor, $actor_info );
 
-		$row = self::entry_with_status( $params, SPLM_Waitlist_Database::STATUS_QUEUED, 'Only a queued entry can be removed from the waitlist.' );
+		$row = SPLM_FreeScout_Waitlist_Entries::entry_with_status( $params, SPLM_Waitlist_Database::STATUS_QUEUED, 'Only a queued entry can be removed from the waitlist.' );
 		if ( is_wp_error( $row ) ) {
 			return $row;
 		}
@@ -305,141 +301,13 @@ class SPLM_FreeScout_Waitlist {
 		if ( ! $row ) {
 			return 'The entry no longer exists.';
 		}
-		if ( SPLM_Waitlist_Database::STATUS_QUEUED === $row->status ) {
-			return 'The entry is back in the queue.';
-		}
-		if ( $retried && SPLM_Waitlist_Database::STATUS_OFFERED === $row->status ) {
-			return 'The entry is still marked offered; withdraw it before trying again.';
-		}
-		if ( SPLM_Waitlist_Database::STATUS_OFFERED === $row->status ) {
-			return 'The entry is now offered (by another offer); withdraw it before trying again.';
-		}
-		return sprintf( 'The entry is now %s.', $row->status );
-	}
-
-	/**
-	 * Parse and validate entry_id, hours and message.
-	 *
-	 * @param array $params Action params.
-	 * @return array|WP_Error { id:int, hours:int, message:string }
-	 */
-	private static function read_offer_input( array $params ) {
-		$id = self::entry_id( $params );
-		if ( is_wp_error( $id ) ) {
-			return $id;
-		}
-
-		$hours = SPLM_Waitlist_Offer::validate_hours( $params['hours'] ?? null );
-		if ( is_wp_error( $hours ) ) {
-			return new WP_Error(
-				'bad_hours',
-				sprintf( 'The claim window must be a whole number of hours between %1$d and %2$d.', SPLM_Waitlist_Offer::MIN_HOURS, SPLM_Waitlist_Offer::MAX_HOURS ),
-				array( 'status' => 400 )
-			);
-		}
-
-		$raw = $params['message'] ?? null;
-		if ( null !== $raw && ! is_scalar( $raw ) ) {
-			return new WP_Error( 'bad_message', 'The offer message must be plain text.', array( 'status' => 400 ) );
-		}
-		$message = SPLM_Waitlist_Offer::validate_offer_message( $raw );
-		if ( is_wp_error( $message ) ) {
-			return new WP_Error(
-				'bad_message',
-				sprintf( 'The offer message must be %d characters or fewer.', SPLM_Waitlist_Offer::MAX_OFFER_MESSAGE_LENGTH ),
-				array( 'status' => 400 )
-			);
-		}
-
-		return array(
-			'id'      => $id,
-			'hours'   => $hours,
-			'message' => $message,
+		$known = array(
+			SPLM_Waitlist_Database::STATUS_QUEUED  => 'The entry is back in the queue.',
+			SPLM_Waitlist_Database::STATUS_OFFERED => $retried
+				? 'The entry is still marked offered; withdraw it before trying again.'
+				: 'The entry is now offered (by another offer); withdraw it before trying again.',
 		);
-	}
-
-	/**
-	 * @param array $params Action params.
-	 * @return int|WP_Error
-	 */
-	private static function entry_id( array $params ) {
-		$id = isset( $params['entry_id'] ) && is_numeric( $params['entry_id'] ) ? (int) $params['entry_id'] : 0;
-		if ( $id <= 0 ) {
-			return new WP_Error( 'bad_params', 'An entry_id is required.', array( 'status' => 400 ) );
-		}
-		return $id;
-	}
-
-	/**
-	 * The entry the agent is acting on, or the reason it cannot be.
-	 *
-	 * @param int $id Entry id.
-	 * @return object|WP_Error
-	 */
-	private static function find_entry( int $id ) {
-		$row = SPLM_Waitlist_Database::get( $id );
-		if ( ! $row ) {
-			return new WP_Error( 'splm_waitlist_not_found', 'Waitlist entry not found.', array( 'status' => 404 ) );
-		}
-		return $row;
-	}
-
-	/**
-	 * Preconditions for offer (queued or expired) and re-offer (offered).
-	 *
-	 * The offer rules mirror SPLM_Waitlist_Offer::offerable_row(), which is
-	 * private: status via can_offer(), and a registration product to send the
-	 * player to. A re-offer needs the product too, so that the old offer is
-	 * not withdrawn only for the new one to be refused.
-	 *
-	 * @param int  $id      Entry id.
-	 * @param bool $reoffer True for re-offer (status offered).
-	 * @return object|WP_Error
-	 */
-	private static function entry_for_offer( int $id, bool $reoffer ) {
-		$row = self::find_entry( $id );
-		if ( is_wp_error( $row ) ) {
-			return $row;
-		}
-
-		if ( $reoffer ? SPLM_Waitlist_Database::STATUS_OFFERED !== $row->status : ! SPLM_Waitlist_Offer::can_offer( $row->status ) ) {
-			return new WP_Error(
-				'splm_waitlist_bad_status',
-				$reoffer ? 'Only an offered entry can be re-offered.' : 'Only a queued or expired entry can be offered a spot.',
-				array( 'status' => 409 )
-			);
-		}
-		if ( (int) $row->target_product_id <= 0 ) {
-			return new WP_Error(
-				'splm_waitlist_no_target',
-				'This entry has no registration product set. Choose one before offering the spot.',
-				array( 'status' => 409 )
-			);
-		}
-		return $row;
-	}
-
-	/**
-	 * Entry that must be in exactly one status (withdraw: offered, remove: queued).
-	 *
-	 * @param array  $params  Action params.
-	 * @param string $status  Required status.
-	 * @param string $message Refusal sentence.
-	 * @return object|WP_Error
-	 */
-	private static function entry_with_status( array $params, string $status, string $message ) {
-		$id = self::entry_id( $params );
-		if ( is_wp_error( $id ) ) {
-			return $id;
-		}
-		$row = self::find_entry( $id );
-		if ( is_wp_error( $row ) ) {
-			return $row;
-		}
-		if ( $status !== $row->status ) {
-			return new WP_Error( 'splm_waitlist_bad_status', $message, array( 'status' => 409 ) );
-		}
-		return $row;
+		return $known[ $row->status ] ?? sprintf( 'The entry is now %s.', $row->status );
 	}
 
 	/**
