@@ -29,6 +29,12 @@ WP_DB_USER="${WP_DB_USER:-root}"
 WP_DB_PASSWORD="${WP_DB_PASSWORD:-root}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
+# WP-CLI 3.x runs some commands (plugin install/activate among them) in an admin
+# context, where admin_init fires SportsPress's and WooCommerce's one-time
+# post-activation redirects. Those exit with status 0 before the command does its
+# work, so WooCommerce silently never got installed. Force the CLI context.
+wp() { command wp --context=cli "$@"; }
+
 mkdir -p "$WP_ROOT"
 cd "$WP_ROOT"
 
@@ -99,16 +105,17 @@ PHP
 
 echo "== SportsPress + WooCommerce (wordpress.org) =="
 wp plugin install sportspress --activate --allow-root
-if [ "$WP_VERSION" = "6.9" ]; then
-  # The current WooCommerce release (11.1.0+) declares Requires-at-least 7.0
-  # and wp-cli refuses to install it on 6.9. 11.0.0 is the last release that
-  # still declares 6.9 -- pin to it here so this cell tests the newest
-  # WooCommerce a real WP 6.9 site could actually run, rather than skipping
-  # WooCommerce coverage for this WP version entirely.
-  wp plugin install woocommerce --version=11.0.0 --activate --allow-root
-else
-  wp plugin install woocommerce --activate --allow-root
-fi
+# WooCommerce raises its Requires-at-least with new releases and wp-cli then
+# refuses to install it on older WordPress. Pin those cells to the newest release
+# that still supports them, rather than skipping WooCommerce coverage:
+# 11.0.x is the last line for 6.9, 11.3.x the last for 7.0.
+case "$WP_VERSION" in
+  6.9) wp plugin install woocommerce --version=11.0.0 --activate --allow-root ;;
+  7.0) wp plugin install woocommerce --version=11.3.2 --activate --allow-root ;;
+  *) wp plugin install woocommerce --activate --allow-root ;;
+esac
+# An early exit still returns 0, so set -e cannot catch it.
+wp plugin is-active woocommerce --allow-root || { echo "WooCommerce is not active after install" >&2; exit 1; }
 
 echo "== this repo's plugins, copied in (not symlinked, so build/ and every"
 echo "   vendored asset comes along -- matches bulk-plugin-installer-for-wordpress) =="
